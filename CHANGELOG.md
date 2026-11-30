@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.215.0 - 2026-11-30
+
+- `adr-pr`: a pull request as a page in the preview, description first, then the file list and the diff, each file in a highlighted block. `adr-pr --root DIR` renders the current branch's pull request, or the branch against the default branch when it has none; `--local [BASE]` forces the branch diff (the description starts as the commit messages, or `--body FILE`); `adr-pr --root DIR <number|url>` fetches a PR on GitHub with `gh`. Comment on any of it like on any page. Written to `pr/<name>.md` and overwritten on a rerun.
+- Removed: nothing.
+
 ## 0.214.0 - 2026-11-27
 
 - Fix: a call from another machine over the mesh gave up after 30 s when the first relay it tried never answered (for example a second preview registered under the same name that does not serve requests). Each candidate now gets a 12 s turn and the next is tried on silence.

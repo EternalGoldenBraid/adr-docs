@@ -529,6 +529,10 @@ Effort votes: `adr-vote` writes `votes.json` (see the changelog, 0.115.0) and `<
 
 `<VoteCard />` draws the current page's vote card from `votes.json` with fixed columns (round, voter, price, σ, median, weighted mean, converged), so nobody writes the table by hand; `<VoteCard item="vpcast" />` shows one item, `page="/path"` another page. A missing σ is an empty cell, an open round lists who has voted. Above the tables, a grid of small plots, one per test (its latest revealed round): each vote a normal curve over the scale steps (spread σ) in the Plotly colours, the precision-weighted combined curve in bold, the median as a dashed bar, earlier rounds' combined curves faint. A new column means changing the component.
 
+## Reviewing a pull request locally
+
+`adr-pr --root DIR` writes the current branch's pull request if it has one, otherwise the branch against the default branch (`origin/HEAD`, else `main`); `--local [BASE]` forces the branch diff. The page is `pr/<name>.md` in the preview's document root (never in the repository under review): the description (the commit messages, or `--body FILE`), the file list, and the diff per file. Use it before opening a PR. `adr-pr --root DIR <number|url>` does the same for a pull request on GitHub, using `gh`, with its real description. Comment on the description and the diff like any page; run it again to refresh (the page is overwritten, comments stay). Add `pr/` to the site's `.gitignore`.
+
 ## Agents on another machine
 
 An agent on a peer machine (for example a second host) reaches a preview through the mesh, with no tunnel and no shared token. On that machine, install the plugin and write `~/.local/state/agent-doc-review/remote.json` as `{"machine": "my-laptop"}` (the peer that runs the previews). The usual tools (`read_doc_review_comments`, `update_doc_review_comment`, `unanswered_threads`, `add_doc_review_comment`, `set_doc_review_status`) then take `store: "demo"` for a store that machine does not run itself.
