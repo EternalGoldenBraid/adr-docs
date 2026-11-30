@@ -3699,11 +3699,6 @@
       if (find(".mesh-panel").hidden || !meshPinned) openMesh(); else closeMesh();
       return;
     }
-    if (event.key === "m" && previous === KM.leader) {
-      event.preventDefault();
-      if (find(".mesh-panel").hidden || !meshPinned) openMesh(); else closeMesh();
-      return;
-    }
     if (event.key === KM.leaderKeys.chat && previous === KM.leader) {
       event.preventDefault();
       open(sessionTarget());

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.216.0 - 2026-11-30
+
+- Fix: `-m` opened the Team panel instead of the session chat, because an older `-m` handler ran first. `-m` is now the chat only; `T` still toggles the Team panel.
+- Removed: the `-m` shortcut for the Team panel.
+
 ## 0.214.0 - 2026-11-27
 
 - Fix: a call from another machine over the mesh gave up after 30 s when the first relay it tried never answered (for example a second preview registered under the same name that does not serve requests). Each candidate now gets a 12 s turn and the next is tried on silence.
