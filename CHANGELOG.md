@@ -3,7 +3,8 @@
 ## 0.216.0 - 2026-11-30
 
 - Fix: `-m` opened the Team panel instead of the session chat, because an older `-m` handler ran first. `-m` is now the chat only; `T` still toggles the Team panel.
-- Removed: the `-m` shortcut for the Team panel.
+- Change: the term check (`leak-guard.sh`, now `blocklist-check.sh`) is no longer part of this repo. The hooks run `$BLOCKLIST_CHECK`, default `~/Projects/Personal/tools/blocklist-check.sh`, so one local copy serves every repo; its test is removed.
+- Removed: the `-m` shortcut for the Team panel; `tools/leak-guard.sh` and its test from the repo.
 
 ## 0.214.0 - 2026-11-27
 

@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec "$(git rev-parse --show-toplevel)/tools/leak-guard.sh" message "$1"
+exec "${BLOCKLIST_CHECK:-$HOME/Projects/Personal/tools/blocklist-check.sh}" message "$1"

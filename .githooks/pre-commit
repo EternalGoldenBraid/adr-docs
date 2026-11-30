@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec "$(git rev-parse --show-toplevel)/tools/leak-guard.sh" staged
+exec "${BLOCKLIST_CHECK:-$HOME/Projects/Personal/tools/blocklist-check.sh}" staged
