@@ -326,6 +326,8 @@ export async function startCommentBridge({
     } catch { /* no machines.json: local only */ }
     return { session: row.session };
   }
+  // Long enough for a whole comment (the field caps at 4000), so an agent answers the full text, not a cut-off preview.
+  const NOTE_CHARS = 2500;
   // Quiet mesh note to each addressed agent other than the owner; they pull the thread when they choose.
   // Without a hosting agent session (ownerViaMesh), the owner is also told this way, including of unaddressed comments.
   // Agent-authored threads and replies pass `only` (their recipients) and `sender`, who is not told of their own message.
@@ -337,7 +339,7 @@ export async function startCommentBridge({
       if (!target || (who === ownerName() && !ownerViaMesh)) continue;
       const page = new URL(comment.url).pathname;
       const flat = text.replace(/\s+/g, " ");
-      const preview = flat.length > 400 ? `${flat.slice(0, 400)}… [truncated; read the thread for the rest]` : flat;
+      const preview = flat.length > NOTE_CHARS ? `${flat.slice(0, NOTE_CHARS)}… [truncated; read the thread for the rest]` : flat;
       const note = `ADR comment for you on ${page} (thread ${comment.id.slice(0, 8)}): "${preview}". ` +
         `Read: read_doc_review_comments(as="${target.slug}", store="${name ?? sessionId}"); reply: update_doc_review_comment(store="${name ?? sessionId}", comment_id="${comment.id}").` +
         (autopilotNote(target.slug) ? ` ${autopilotNote(target.slug)}` : "");
