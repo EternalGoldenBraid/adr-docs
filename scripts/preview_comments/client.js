@@ -574,8 +574,15 @@
   // ":set": a vim-navigable list of the preferences kept in this browser; changes apply at once.
   const setPanel = find(".set-panel");
   const pref = (key, fallback) => localStorage.getItem(key) ?? fallback;
-  // Enter sends; Shift+Enter is a new line; Ctrl/Cmd+Enter still sends (with Shift it interrupts). An open @ picker takes Enter first.
+  // Enter sends; Shift+Enter and Alt+Enter are a new line; Ctrl/Cmd+Enter still sends (with Shift it interrupts). An open @ picker takes Enter first.
   const sendKey = event => event.key === "Enter" && !event.isComposing && !event.defaultPrevented && (event.ctrlKey || event.metaKey || !event.shiftKey);
+  // Alt+Enter is also a new line; browsers insert nothing for it by themselves.
+  const softBreak = event => {
+    if (event.key !== "Enter" || !event.altKey || event.ctrlKey || event.metaKey || event.isComposing || !event.target.matches?.("textarea")) return false;
+    event.preventDefault();
+    document.execCommand("insertText", false, "\n");
+    return true;
+  };
   const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
   const percent = (key, lo, hi, step, apply) => ({
     value: () => `${pref(key, 100)}%`,
@@ -1354,7 +1361,7 @@
           const go = Object.assign(document.createElement("button"), { type: "button", textContent: "Post" });
           const post = () => { const content = input.value.trim(); if (content) api("face-post", { id: roomId, content }).then(() => { input.value = ""; roomSeen = ""; loadRooms(); }).catch(e => message(e.message, true)); };
           go.addEventListener("click", post);
-          input.addEventListener("keydown", e => { e.stopPropagation(); if (sendKey(e)) { e.preventDefault(); post(); } });
+          input.addEventListener("keydown", e => { e.stopPropagation(); if (softBreak(e)) return; if (sendKey(e)) { e.preventDefault(); post(); } });
           send.append(input, go);
           holder.append(log, send);
           log.scrollTop = log.scrollHeight;
@@ -4222,9 +4229,11 @@
     pill.setAttribute("aria-expanded", String(!toolbar.hidden));
   });
   textarea.addEventListener("keydown", event => {
+    if (softBreak(event)) return;
     if (sendKey(event)) { event.preventDefault(); interruptRequested = event.shiftKey; find("form").requestSubmit(); }
   });
   replyInput.addEventListener("keydown", event => {
+    if (softBreak(event)) return;
     if (sendKey(event)) { event.preventDefault(); interruptRequested = event.shiftKey; find(".reply-form").requestSubmit(); }
   });
   const clock = seconds => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}`;
