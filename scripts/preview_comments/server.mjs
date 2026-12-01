@@ -21,7 +21,7 @@ function meshDataDirectory() {
   return existsSync(join(moved, "agent-mesh.db")) ? moved : meshCodeDirectory;
 }
 import { readCell, writeCell, readWindow, writeWindow, hashOf } from "./table-edit.mjs";
-import { bareSession, readRoster, slugify } from "../../src/roster.mjs";
+import { addToRoster, bareSession, readRoster, slugify } from "../../src/roster.mjs";
 import { answerRates, rank } from "../../src/nudge-plan.mjs";
 import { deriveState, disagrees, itemTurns } from "../../src/verified-state.mjs";
 import { QUORUM, addNote, applyVote, dueCloseNotices, publicVotes, readVotes, refreshQueue, reopen, requestVotes, reveal } from "../../src/votes.mjs";
@@ -1214,7 +1214,7 @@ export async function startCommentBridge({
         response.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "private, max-age=31536000, immutable" });
         return response.end(readFileSync(imageFile(download[1])));
       }
-      if (request.method !== "POST" || !["/comments", "/updates", "/attachments", "/userseen", "/settings", "/agent-update", "/agent-add", "/agent-status", "/agent-vote", "/agent-waiting", "/face-open", "/face-post", "/restart", "/tts", "/table-edit", "/source-edit"].includes(request.url)) {
+      if (request.method !== "POST" || !["/comments", "/updates", "/attachments", "/userseen", "/settings", "/agent-update", "/agent-add", "/agent-status", "/agent-vote", "/agent-waiting", "/agent-join", "/face-open", "/face-post", "/restart", "/tts", "/table-edit", "/source-edit"].includes(request.url)) {
         return reply(response, 404, { error: "Unknown comment endpoint." });
       }
       if (request.url === "/restart") {
@@ -1274,7 +1274,7 @@ export async function startCommentBridge({
           return reply(response, 400, { error: error.message });
         }
       }
-      if (["/settings", "/agent-update", "/agent-add", "/agent-status", "/agent-vote", "/agent-waiting", "/face-open", "/face-post"].includes(request.url)) {
+      if (["/settings", "/agent-update", "/agent-add", "/agent-status", "/agent-vote", "/agent-waiting", "/agent-join", "/face-open", "/face-post"].includes(request.url)) {
         try {
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
           if (request.url.startsWith("/face-")) {
@@ -1289,6 +1289,7 @@ export async function startCommentBridge({
           if (request.url === "/agent-add") return reply(response, 200, api.add(body));
           if (request.url === "/agent-status") return reply(response, 200, api.setStatus(body));
           if (request.url === "/agent-waiting") return reply(response, 200, api.waiting(body));
+          if (request.url === "/agent-join") return reply(response, 200, api.join(body));
           if (request.url === "/agent-vote") return reply(response, 200, await api.vote(body));
           const next = { ...settings };
           if (body.owner !== undefined) {
@@ -1417,6 +1418,8 @@ export async function startCommentBridge({
       return { id: record.id, saved: true, url: record.url };
     },
     vote: input => voteAction(input, input.from ? canon(slugify(input.from)) : input.fromSession ? nameFor(input.fromSession) : ownerName()),
+    // The caller's own session is the row, so an agent can only add itself; the page is read again within 2 s.
+    join: ({ name: who, role, machine, harness, fromSession }) => { const result = addToRoster(documentRoot, { name: who, session: fromSession, role, machine, harness }); rosterAt = 0; revision++; return { saved: true, ...result }; },
     waiting: ({ what = "", minutes = 60, pid, run, thread, from, fromSession }) => {
       const slug = from ? canon(slugify(from)) : fromSession ? nameFor(fromSession) : ownerName();
       const text = String(what).trim().slice(0, 120);

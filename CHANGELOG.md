@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.216.0 - 2026-11-30
+## 0.216.0 - 2026-12-01
 
 - Fix: `-m` opened the Team panel instead of the session chat, because an older `-m` handler ran first. `-m` is now the chat only; `T` still toggles the Team panel.
 - Change: the term check (`leak-guard.sh`, now `blocklist-check.sh`) is no longer part of this repo. The hooks run `$BLOCKLIST_CHECK`, default `~/Projects/Personal/tools/blocklist-check.sh`, so one local copy serves every repo; its test is removed.
 - Fix: Alt+Enter inserted nothing in the comment, reply and room fields; it is now a new line, like Shift+Enter. Enter still sends.
+- Feature: team roster as a base function. `join_doc_review_team` (agent tool) and `adr-team add NAME SESSION [ROLE]` (CLI) put an agent on the site's `team.md`, creating it when missing; one row per session, existing tables keep their columns. The tool description tells the agent what the roster is, so the user only says "join the team on this page". Route: `POST /agent-join` (also over the mesh).
 - Fix: the mesh note for a comment cut the text at 400 characters, so an agent could answer a half-read comment. Notes now carry up to 2500 characters, with the marker kept for longer ones.
 - Removed: the `-m` shortcut for the Team panel; `tools/leak-guard.sh` and its test from the repo.
 

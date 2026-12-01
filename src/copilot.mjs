@@ -204,6 +204,17 @@ export async function connectDocumentReview({
         return JSON.stringify(requirePreview().bridge.setStatus(input));
       },
     }, {
+      name: "join_doc_review_team",
+      description: "Put yourself on the site's team page (the roster). The roster is a Markdown table, team.md at the site root, with one row per agent session; listed agents become the To: recipients on comments, appear in the Team panel with their status, and receive a mesh note when addressed. Call this once when the user tells you to join, introduce or fill yourself in on a page or site. Your session id is the row; calling again updates your name and role. Then read_doc_review_comments(as=<name>) for threads addressed to you, and set_doc_review_status to show what you are doing.",
+      parameters: { type: "object", required: ["name"], properties: { name: { type: "string", description: "Your short agent name, e.g. local-agents." }, role: { type: "string", description: "One line on what you own or do on this site." }, machine: { type: "string" }, harness: { type: "string", description: "copilot, pi, ..." }, store: { type: "string", description: "Server name, site directory or store id of the site to join. Omit when you host the preview." } } },
+      handler: args => {
+        const { store: given, ...input } = args;
+        const body = { ...input, fromSession: session.sessionId };
+        const store = remoteStore({ store: given });
+        if (store) return remoteBridge(stateRoot(), store, "/agent-join", { method: "POST", body: JSON.stringify(body) }).then(JSON.stringify, remoteFailure);
+        return JSON.stringify(requirePreview().bridge.join(body));
+      },
+    }, {
       name: "declare_doc_review_waiting",
       description: "Say what you are waiting on (a refit job, a question to the user) so ADR stops idle nudges for that long. Call with empty what to clear it. Unanswered nudges otherwise back off from 5 to 60 minutes.",
       parameters: { type: "object", required: ["what"], properties: { what: { type: "string", description: "Up to 120 characters; empty clears." }, minutes: { type: "number", description: "How long; default 60. At most 30 with no pid, run or thread; 1440 with one." }, pid: { type: "integer", description: "A process id on the machine running this ADR server; the wait ends when it exits." }, run: { type: "string", description: "<experiment>/<run> in the catalog; ends when it is done, unknown, or silent for 10 min." }, thread: { type: "string", description: "A thread id; ends when someone else replies there." }, as: { type: "string", description: "Your agent slug if it differs from the session's." }, store: { type: "string", description: "Which `adr` server's site." } } },

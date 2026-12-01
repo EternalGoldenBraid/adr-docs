@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const UUID = /[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}/i;
@@ -40,4 +40,33 @@ export function readRoster(documentRoot) {
     });
   }
   return rows;
+}
+
+// Put an agent on the team page: one row per session. A second call for the same session updates that row; the page is created when missing.
+// Only the columns the table already has are written, so a hand-made table keeps its shape.
+export function addToRoster(documentRoot, { name, session, role = "", machine = "", harness = "" }) {
+  const id = String(session ?? "").match(UUID)?.[0];
+  if (!id) throw new Error("A session id (UUID) is required.");
+  const who = String(name ?? "").replace(/[|\n]/g, " ").trim();
+  if (!slugify(who)) throw new Error("A name is required.");
+  const index = join(documentRoot, "index.md");
+  const front = existsSync(index) ? readFileSync(index, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "" : "";
+  const page = front.match(/^team-page:\s*(.+)$/m)?.[1].trim().replace(/^["']|["']$/g, "") ?? "team";
+  const file = join(documentRoot, page.replace(/\.md$/, "") + ".md");
+  const clean = text => String(text).replace(/[|\n]/g, " ").trim();
+  const values = { who, role: clean(role), machine: clean(machine), session: id, harness: clean(harness) };
+  const lines = existsSync(file) ? readFileSync(file, "utf8").split("\n") : ["# Team", "", "| Who | Role | Session |", "| --- | --- | --- |"];
+  let start = lines.findIndex(line => line.trim().startsWith("|") && cells(line).map(cell => cell.toLowerCase()).includes("who") && cells(line).some(cell => cell.toLowerCase().startsWith("session")));
+  if (start < 0) { if (lines.at(-1) !== "") lines.push(""); lines.push("| Who | Role | Session |", "| --- | --- | --- |"); start = lines.length - 2; }
+  const header = cells(lines[start]).map(cell => cell.toLowerCase());
+  const slots = header.map(cell => Object.keys(values).find(key => cell === key || cell.startsWith(key)));
+  let end = start + 2;
+  while (end < lines.length && lines[end].trim().startsWith("|")) end++;
+  const existing = lines.slice(start + 2, end).findIndex(line => cells(line)[slots.indexOf("session")]?.includes(id));
+  const row = existing >= 0 ? cells(lines[start + 2 + existing]) : header.map(() => "");
+  slots.forEach((key, at) => { if (key && (values[key] || key === "session" || key === "who") && (existing < 0 || key === "who" || values[key])) row[at] = key === "session" ? `\`${id}\`` : values[key]; });
+  const text = `| ${row.map((cell, at) => cell || (slots[at] ? "" : "—")).join(" | ")} |`;
+  if (existing >= 0) lines[start + 2 + existing] = text; else lines.splice(end, 0, text);
+  writeFileSync(file, lines.join("\n").replace(/\n*$/, "\n"));
+  return { page: page.replace(/\.md$/, ""), added: existing < 0, row: values };
 }

@@ -1,12 +1,13 @@
 {
   "name": "adr-docs",
-  "version": "0.214.0",
+  "version": "0.216.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "bin": {
     "adr": "bin/preview.mjs",
     "adr-check": "bin/check.mjs",
+    "adr-team": "bin/team.mjs",
     "adr-vote": "bin/vote.mjs"
   },
   "description": "Local Markdown, equation and figure review with persistent Copilot session comments",

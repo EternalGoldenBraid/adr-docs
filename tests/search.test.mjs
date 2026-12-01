@@ -68,3 +68,17 @@ test("tickets order by priority within a status", async () => {
   assert.deepEqual(items.map(i => i.id), ["c-first", "b-second", "a-none"]);
   assert.equal(items[0].machine, "gpu");
 });
+
+test("addToRoster creates the team page, adds a row once per session and keeps a hand-made table's columns", async () => {
+  const { addToRoster, readRoster } = await import("../src/roster.mjs");
+  const root = mkdtempSync(join(tmpdir(), "roster-add-"));
+  const a = "00f3d796-4b1e-43ca-a783-38e49d5f2bc8", b = "11111111-4b1e-43ca-a783-38e49d5f2bc8";
+  addToRoster(root, { name: "Local agents", session: a, role: "owner" });
+  addToRoster(root, { name: "Second", session: b });
+  addToRoster(root, { name: "Local agents", session: a, role: "site owner" });
+  assert.deepEqual(readRoster(root).map(row => [row.slug, row.role]), [["local-agents", "site owner"], ["second", ""]]);
+  writeFileSync(join(root, "team.md"), "| Who | Machine | Session |\n|---|---|---|\n| x | pc | `22222222-4b1e-43ca-a783-38e49d5f2bc8` |\n");
+  addToRoster(root, { name: "y", session: "33333333-4b1e-43ca-a783-38e49d5f2bc8", role: "ignored" });
+  assert.equal(readRoster(root).length, 2);
+  assert.throws(() => addToRoster(root, { name: "z", session: "nope" }), /session id/);
+});
