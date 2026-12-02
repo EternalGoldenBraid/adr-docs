@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.217.0 - 2026-12-02
+
+- Fix: the roster's `Machine` column is now compared with the mesh's name for this machine (`self`, or `machine`, in `machines.json`), not the OS hostname. On a box whose hostname differs from its mesh name, local agents were treated as remote and the load and verified state read over ssh failed. Peers are reached over ssh by their `machines.json` route, not the bare name.
+- Change: `join_doc_review_team` fills `Machine` from `machines.json` when the caller gives none, so every row carries the mesh name. A row is one agent on one machine: the same session on another machine is a separate row.
+- Feature: `adr-team add NAME - [ROLE]` adds a human (no session) and `adr-team remove SESSION|NAME` takes a row off.
+- Change: in the Team panel, hovering an agent's name shows its machine and session id.
+- Removed: nothing.
+
 ## 0.216.0 - 2026-12-01
 
 - Fix: `-m` opened the Team panel instead of the session chat, because an older `-m` handler ran first. `-m` is now the chat only; `T` still toggles the Team panel.

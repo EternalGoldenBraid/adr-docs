@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { commentAttention } from "../scripts/preview_comments/extension.mjs";
@@ -206,10 +206,12 @@ export async function connectDocumentReview({
     }, {
       name: "join_doc_review_team",
       description: "Put yourself on the site's team page (the roster). The roster is a Markdown table, team.md at the site root, with one row per agent session; listed agents become the To: recipients on comments, appear in the Team panel with their status, and receive a mesh note when addressed. Call this once when the user tells you to join, introduce or fill yourself in on a page or site. Your session id is the row; calling again updates your name and role. Then read_doc_review_comments(as=<name>) for threads addressed to you, and set_doc_review_status to show what you are doing.",
-      parameters: { type: "object", required: ["name"], properties: { name: { type: "string", description: "Your short agent name, e.g. local-agents." }, role: { type: "string", description: "One line on what you own or do on this site." }, machine: { type: "string" }, harness: { type: "string", description: "copilot, pi, ..." }, store: { type: "string", description: "Server name, site directory or store id of the site to join. Omit when you host the preview." } } },
+      parameters: { type: "object", required: ["name"], properties: { name: { type: "string", description: "Your short agent name, e.g. local-agents." }, role: { type: "string", description: "One line on what you own or do on this site." }, machine: { type: "string", description: "Defaults to the mesh name of this machine." }, harness: { type: "string", description: "copilot, pi, ..." }, store: { type: "string", description: "Server name, site directory or store id of the site to join. Omit when you host the preview." } } },
       handler: args => {
         const { store: given, ...input } = args;
-        const body = { ...input, fromSession: session.sessionId };
+        // The row carries the mesh's name for this machine, so the caller need not know it.
+        let self; try { const file = JSON.parse(readFileSync(join(process.env.MESH_DIR || join(homedir(), ".agent-mesh"), "machines.json"), "utf8")); self = file.self ?? file.machine; } catch { /* no machines.json */ }
+        const body = { ...input, machine: input.machine || self, fromSession: session.sessionId };
         const store = remoteStore({ store: given });
         if (store) return remoteBridge(stateRoot(), store, "/agent-join", { method: "POST", body: JSON.stringify(body) }).then(JSON.stringify, remoteFailure);
         return JSON.stringify(requirePreview().bridge.join(body));

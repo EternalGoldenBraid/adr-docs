@@ -80,5 +80,19 @@ test("addToRoster creates the team page, adds a row once per session and keeps a
   writeFileSync(join(root, "team.md"), "| Who | Machine | Session |\n|---|---|---|\n| x | pc | `22222222-4b1e-43ca-a783-38e49d5f2bc8` |\n");
   addToRoster(root, { name: "y", session: "33333333-4b1e-43ca-a783-38e49d5f2bc8", role: "ignored" });
   assert.equal(readRoster(root).length, 2);
-  assert.throws(() => addToRoster(root, { name: "z", session: "nope" }), /session id/);
+  assert.throws(() => addToRoster(root, { name: "z", session: "nope" }), /UUID/);
+});
+
+test("the roster keys a row by machine and session; humans have no session; remove takes a row off", async () => {
+  const { addToRoster, removeFromRoster, readRoster } = await import("../src/roster.mjs");
+  const root = mkdtempSync(join(tmpdir(), "roster-key-"));
+  const id = "00f3d796-4b1e-43ca-a783-38e49d5f2bc8";
+  addToRoster(root, { name: "Lead" });
+  addToRoster(root, { name: "Gpu agent", session: id, machine: "gpu" });
+  addToRoster(root, { name: "Gpu agent", session: id, machine: "gpu", role: "ingest" });
+  addToRoster(root, { name: "Gpu agent copy", session: id, machine: "laptop" });
+  assert.deepEqual(readRoster(root).map(row => [row.slug, row.machine, row.role]), [["lead", "", ""], ["gpu-agent", "gpu", "ingest"], ["gpu-agent-copy", "laptop", ""]]);
+  assert.equal(removeFromRoster(root, { session: id, machine: "gpu" }).removed, 1);
+  assert.equal(removeFromRoster(root, { name: "Lead" }).removed, 1);
+  assert.deepEqual(readRoster(root).map(row => row.slug), ["gpu-agent-copy"]);
 });

@@ -1383,7 +1383,7 @@
         const l = m.statusLine;
         const st = meshState(m);
         cell(m.session ? `${agentLook(m.name).icon} ${m.name}` : m.name);
-        if (m.session) row.lastChild.style.color = agentLook(m.name).color;
+        if (m.session) { row.lastChild.style.color = agentLook(m.name).color; row.lastChild.title = `${m.machine || "this machine"} · ${m.session}`; }
         const v = m.verified;
         cell(st === "offline" ? m.status : v ? `${st}${v.detail ? " · " + v.detail : ""}${v.workingOn?.length ? " → " + v.workingOn.map(w => w.id.replace(/^thread-/, "")).join(", ") : v.state === "working" ? " → unattributed" : ""} (${Math.round(v.ageMs / 1000) < 90 ? Math.round(v.ageMs / 1000) + " s" : Math.round(v.ageMs / 60000) + " min"})` : st === "active" ? "active (unverified)" : st, st);
         if (m.waiting) row.lastChild.append(` · waiting: ${m.waiting}`);

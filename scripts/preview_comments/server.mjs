@@ -20,6 +20,12 @@ function meshDataDirectory() {
   const moved = join(homedir(), ".agent-mesh");
   return existsSync(join(moved, "agent-mesh.db")) ? moved : meshCodeDirectory;
 }
+// The mesh's own name for this machine (machines.json `self`, or `machine`), else the OS hostname; the roster's Machine column uses the mesh name.
+const machinesFile = () => { try { return JSON.parse(readFileSync(join(meshDataDirectory(), "machines.json"), "utf8")); } catch { return {}; } };
+const localMachine = () => machinesFile().self ?? machinesFile().machine ?? hostname();
+const isLocalMachine = name => name === localMachine() || name === hostname();
+// How to ssh to a peer: its machines.json route, else the bare name.
+const peerSsh = name => machinesFile().peers?.[name]?.ssh ?? name;
 import { readCell, writeCell, readWindow, writeWindow, hashOf } from "./table-edit.mjs";
 import { addToRoster, bareSession, readRoster, slugify } from "../../src/roster.mjs";
 import { answerRates, rank } from "../../src/nudge-plan.mjs";
@@ -224,9 +230,9 @@ export async function startCommentBridge({
     return promise;
   }
   async function machines() {
-    const local = hostname();
-    const names = [...new Set(roster().map(row => row.machine).filter(Boolean))].filter(name => name !== local);
-    return Promise.all([machineLoad(local, null), ...names.map(name => machineLoad(name, name))]);
+    const local = localMachine();
+    const names = [...new Set(roster().map(row => row.machine).filter(Boolean))].filter(name => !isLocalMachine(name));
+    return Promise.all([machineLoad(local, null), ...names.map(name => machineLoad(name, peerSsh(name)))]);
   }
 
   // Verified state: derived from each session's own events.jsonl (tail), locally or over ssh for peer machines; cached for a few seconds.
@@ -236,7 +242,7 @@ export async function startCommentBridge({
     const cached = logCache.get(machine);
     if (cached && Date.now() - cached.at < 10_000) return cached.promise;
     const script = sessions.map(id => `echo "@@${id}"; tail -c ${TAIL} ~/.copilot/session-state/${id}/events.jsonl 2>/dev/null`).join("; ");
-    const promise = new Promise(done => execFile("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=4", machine, script], { timeout: 10_000, maxBuffer: 16 << 20 }, (error, stdout) => {
+    const promise = new Promise(done => execFile("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=4", peerSsh(machine), script], { timeout: 10_000, maxBuffer: 16 << 20 }, (error, stdout) => {
       const out = new Map();
       if (!error) for (const part of stdout.split("@@").slice(1)) { const [id, ...rest] = part.split("\n"); out.set(id.trim(), rest); }
       done(out);
@@ -260,7 +266,7 @@ export async function startCommentBridge({
     const out = new Map();
     const peers = new Map();
     for (const row of rows.filter(r => r.session)) {
-      if (row.machine && row.machine !== hostname()) peers.set(row.machine, [...(peers.get(row.machine) ?? []), row.session]);
+      if (row.machine && !isLocalMachine(row.machine)) peers.set(row.machine, [...(peers.get(row.machine) ?? []), row.session]);
       else { const lines = localLog(row.session); if (lines) out.set(row.session, deriveState(lines, Date.now(), queues[row.slug] ?? [])); }
     }
     for (const [machine, sessions] of peers) for (const [id, lines] of await remoteLogs(machine, sessions)) out.set(id, deriveState(lines, Date.now(), queues[rows.find(r => r.session === id)?.slug] ?? []));
@@ -1098,7 +1104,7 @@ export async function startCommentBridge({
       if (request.method === "GET" && request.url === "/itemturns") {
         // Queue item → the interaction where each agent on this machine first met it, and how many items map to none. Remote agents are skipped.
         const queues = readQueues(), out = {};
-        for (const row of (await meshStatus()).filter(r => r.session && (!r.machine || r.machine === hostname()))) {
+        for (const row of (await meshStatus()).filter(r => r.session && (!r.machine || isLocalMachine(r.machine)))) {
           const items = queues[row.slug] ?? [];
           if (!items.length) continue;
           try { out[row.slug] = itemTurns(readFileSync(join(homedir(), ".copilot", "session-state", row.session, "events.jsonl"), "utf8").split("\n"), items); } catch { /* no log for this session */ }
