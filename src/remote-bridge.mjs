@@ -22,7 +22,7 @@ async function meshBridge(machine, store, path, init, timeoutMs = 30_000) {
     const heard = agent => String(agent.last_heartbeat ?? agent.lastHeartbeat ?? "");
     const relays = (peers.agents ?? []).filter(agent => agent.repo === "agent-doc-review-site").sort((a, b) => heard(b).localeCompare(heard(a)));
     const named = relays.filter(agent => basename(agent.cwd ?? "") === store);
-    const targets = (named.length ? named : relays).slice(0, 3);
+    const targets = (named.length ? named : relays).slice(0, 6);
     if (!targets.length) throw new Error(`No running preview "${store}" on ${machine}.`);
     let refused;
     for (const target of targets) {
@@ -41,7 +41,8 @@ async function meshBridge(machine, store, path, init, timeoutMs = 30_000) {
           chunks.set(part.part, part);
           if (chunks.size === part.parts) {
             const { status, body } = decodeResponse([...chunks.keys()].sort((a, b) => a - b).map(key => chunks.get(key).data));
-            if (status === 404 && /This preview serves/.test(body?.error ?? "")) { refused = body.error; break; }
+            // Another store's relay, or an older ADR that does not know this path: let the next relay try.
+            if ((status === 404 && /This preview serves/.test(body?.error ?? "")) || (status === 400 && /Path not allowed/.test(body?.error ?? ""))) { refused = status === 400 ? `${body.error} (a relay on ${machine} runs an older ADR; update it)` : body.error; break; }
             if (status >= 400) throw new Error(body.error || `Bridge answered ${status}`);
             return body;
           }

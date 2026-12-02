@@ -3,6 +3,7 @@
 ## 0.217.0 - 2026-12-02
 
 - Fix: the roster's `Machine` column is now compared with the mesh's name for this machine (`self`, or `machine`, in `machines.json`), not the OS hostname. On a box whose hostname differs from its mesh name, local agents were treated as remote and the load and verified state read over ssh failed. Peers are reached over ssh by their `machines.json` route, not the bare name.
+- Fix: reaching a preview on another machine by its `--name` when the folder has a different name: a relay of an older ADR answering "Path not allowed" ended the call instead of letting the next relay try. It now moves on, and up to 6 relays are tried (was 3).
 - Change: `join_doc_review_team` fills `Machine` from `machines.json` when the caller gives none, so every row carries the mesh name. A row is one agent on one machine: the same session on another machine is a separate row.
 - Feature: `adr-team add NAME - [ROLE]` adds a human (no session) and `adr-team remove SESSION|NAME` takes a row off.
 - Change: in the Team panel, hovering an agent's name shows its machine and session id.
