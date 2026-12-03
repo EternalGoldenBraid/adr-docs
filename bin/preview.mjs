@@ -2,6 +2,7 @@
 // Standalone preview: serve a Markdown document without an agent session.
 // Comments are saved to disk and stay unread until an agent session reads them; online agents,
 // the store's owner included, are told over the mesh.
+import { DEFAULT_PROXY_PORT, startProxy } from "../src/proxy.mjs";
 import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { realpathSync } from "node:fs";
@@ -58,6 +59,7 @@ if (process.argv[2] === "daemon") {
     process.exit(0);
   }
   console.log("adr daemon: keeping servers marked with `adr keep` running (checks every 10 s)");
+  startProxy({ storageRoot, port: Number(process.env.ADR_PROXY_PORT) || DEFAULT_PROXY_PORT }).catch(() => { /* port taken: another `adr proxy` is already serving */ });
   for (;;) {
     for (const store of startKept(storageRoot)) console.log(`${new Date().toISOString()} started kept server ${store}`);
     await new Promise(done => setTimeout(done, 10000));
@@ -84,6 +86,13 @@ if (process.argv[2] === "keep" || process.argv[2] === "unkeep") {
   const started = keep ? startKept(storageRoot) : [];
   console.log(`${keep ? "kept" : "no longer kept"}: ${store}${started.length ? " (started)" : ""}${keep ? "\n  run `adr daemon install` once so the machine keeps it running" : ""}`);
   process.exit(0);
+}
+if (process.argv[2] === "proxy") {
+  const at = process.argv.indexOf("--port");
+  const port = at > 0 ? Number(process.argv[at + 1]) : Number(process.env.ADR_PROXY_PORT) || DEFAULT_PROXY_PORT;
+  try { await startProxy({ storageRoot, port }); } catch (error) { console.error(`adr proxy: ${error.message}`); process.exit(1); }
+  console.log(`adr proxy: http://NAME.localhost:${port}/ reaches the server started with --name NAME, on whatever port it has now`);
+  await new Promise(() => {});
 }
 if (process.argv[2] === "list" && process.argv.length === 3) {
   const rows = listServers(storageRoot, { prune: true });

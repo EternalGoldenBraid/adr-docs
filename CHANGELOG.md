@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.223.0 - 2026-12-03
+
+- Feature: `adr proxy` answers on one fixed port (8090; `--port` or `ADR_PROXY_PORT` change it) and sends `http://NAME.localhost:8090/` to the server started with `--name NAME`, on whatever port it has now, websockets included. A bookmark or open tab survives a restart on another port. `adr daemon` runs the proxy too. A bare name still needs the port; port 80 would need `sudo sysctl net.ipv4.ip_unprivileged_port_start=80` and `--port 80`.
+
 ## 0.222.0 - 2026-12-03
 
 - Feature: the site's top bar gets a **Published ↗** link to the published copy of the page being read (the published address plus this page's path); it is absent on the published site itself. The toolbar button opens the same address. The button beside the pill is gone.

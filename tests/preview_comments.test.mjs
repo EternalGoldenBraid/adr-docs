@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import test from "node:test";
+import { backendHeaders, nameFromHost } from "../src/proxy.mjs";
 import { pagesRepo, startCommentBridge } from "../scripts/preview_comments/server.mjs";
 import { previewComments } from "../scripts/preview_comments/vite-plugin.mjs";
 import { commentAttention, withdrawLegacyComments } from "../scripts/preview_comments/extension.mjs";
@@ -733,4 +734,12 @@ test("the Pages repository is read from an origin remote", () => {
   assert.deepEqual(pagesRepo("git@github.com:me/site"), { host: "github.com", repo: "me/site" });
   assert.deepEqual(pagesRepo("https://user@github.com/me/site/"), { host: "github.com", repo: "me/site" });
   assert.equal(pagesRepo("/some/local/path"), null);
+});
+
+test("the proxy names a server from the host and rewrites Host and Origin for it", () => {
+  assert.equal(nameFromHost("Mercury.localhost:8090"), "mercury");
+  assert.equal(nameFromHost("127.0.0.1:8090"), null);
+  assert.equal(nameFromHost("localhost"), null);
+  const out = backendHeaders({ host: "mercury.localhost:8090", origin: "http://mercury.localhost:8090", referer: "http://mercury.localhost:8090/a?b=1", accept: "x" }, "mercury", "5175");
+  assert.deepEqual(out, { host: "mercury.localhost:5175", origin: "http://mercury.localhost:5175", referer: "http://mercury.localhost:5175/a?b=1", accept: "x" });
 });

@@ -23,6 +23,7 @@ adr list                             # running ADR servers: url, pid, store, fol
 adr keep <dir> --port N --name NAME  # mark a server persistent (start it now, restart it whenever it is down)
 adr unkeep <name|store>              # stop keeping it
 adr daemon install                   # once: systemd --user unit that starts kept servers at login and after crashes
+adr proxy                            # http://NAME.localhost:8090/ reaches the server started with --name NAME, whatever port it has (the daemon runs it too; ADR_PROXY_PORT or --port changes 8090)
 adr tui                              # dark terminal list: j/k, r restart/start, x stop, o open, q quit
 adr <folder> --name demo            # reachable as http://demo.localhost:PORT; `:restart` in the page restarts it
 npm run example:paper                # fetch an arXiv paper for the example
