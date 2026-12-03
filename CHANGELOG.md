@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.220.1 - 2026-12-03
+
+- Fix: the **Published ↗** button is always in the toolbar (dimmed until `:published URL` is set); it was hidden when unset, so it looked missing.
+
 ## 0.220.0 - 2026-12-03
 
 - Feature: `:published URL` puts a **Published ↗** button in the toolbar that opens the site's published copy; `:published off` removes it. It is a store setting (`published` in `settings.json`, http(s) URLs only).

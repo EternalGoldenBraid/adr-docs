@@ -41,6 +41,7 @@
       .history.mini:not(.full) :is(.tabs,.history-counts,.history-team,.history-autopilot,.history-refresh,.thread-back,.thread-list){display:none!important}
       .history.full{position:fixed;inset:0;width:auto;max-height:none;height:100vh;margin:0;border-radius:0;z-index:5}
       .history.full{padding:0 4vw}.history.full>*{margin-left:0;margin-right:0}.history.full .history-head{padding-left:0;padding-right:0}.history.full .note{margin-right:0}.history.full .note.mine{margin-left:12vw}.history.full .note.copilot{margin-right:12vw}
+      .published.unset{opacity:.55}
       .history-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.drag-handle{cursor:grab;touch-action:none}.drag-handle:active{cursor:grabbing}
       select{font:inherit;padding:6px;background:#292d35;color:#eee;border:1px solid #59616d;border-radius:6px}
       .history{padding:0}.history>*{margin-left:20px;margin-right:20px}
@@ -198,7 +199,7 @@
     <div class="dock"><div class="toolbar" hidden>
     <button class="vim-mode" type="button" title="h/j/k/l: move · v: select · c: comment (page if nothing selected) · -m: session chat · s: region screenshot · -h: history · Esc: normal">Vim</button>
     <button class="history-toggle" type="button">History</button>
-    <button class="published" type="button" hidden>Published ↗</button>
+    <button class="published" type="button">Published ↗</button>
     <button class="export-page" type="button" title="Download this page as a file that opens offline (:export)">Export</button>
     <button class="figure-save" type="button" title="Save a graph, SVG, image or canvas as a large figure file (:figure)">Figure</button>
     <button class="toggle" type="button">Comment</button></div>
@@ -1444,8 +1445,8 @@
   let settings = { owner: "owner", team: [], default: "owner", last: [] };
   const showPublished = () => {
     const button = find(".published");
-    button.hidden = !settings.published;
-    if (settings.published) button.title = `Open the published site: ${settings.published} (:published URL|off)`;
+    button.classList.toggle("unset", !settings.published);
+    button.title = settings.published ? `Open the published site: ${settings.published} (:published URL|off)` : "No published site set yet: :published URL";
   };
   const loadSettings = () => api("settings").then(value => { settings = value; showAutopilot(); showPublished(); }).catch(() => {});
   const recipients = () => [...new Set([settings.owner, ...settings.team])];
@@ -2541,7 +2542,7 @@
     }
   }
   find(".export-page").addEventListener("click", () => exportPage());
-  find(".published").addEventListener("click", () => window.open(settings.published, "_blank", "noopener"));
+  find(".published").addEventListener("click", () => settings.published ? window.open(settings.published, "_blank", "noopener") : message("No published site set yet. Type :published URL", true));
   find(".history-toggle").addEventListener("click", () => history.hidden ? openHistory() : closeHistory());
   find(".history-close").addEventListener("click", closeHistory);
   find(".history-refresh").addEventListener("click", () => refreshHistory().catch(historyError));
