@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.217.1 - 2026-12-03
+## 0.218.0 - 2026-12-03
+
+- Feature: `scripts/gates/catalog_service.py` serves run files with a content-hash `ETag` (sha256, recomputed only when size or mtime changes), `Cache-Control: no-cache`, 304 on a matching `If-None-Match`, `HEAD`, and `If-Range`. A browser revalidates by content instead of re-downloading videos.
 
 - Fix: a comment on a video moment named the video only by file name, so pages with several `video.mp4` files (one per folder) could not tell them apart and the quote jumped to the wrong video. The name now includes as many parent folders as needed to be unique on the page. Older comments with a bare file name still open the first matching video.
 

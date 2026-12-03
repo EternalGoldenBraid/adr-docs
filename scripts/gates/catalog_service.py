@@ -10,17 +10,41 @@ Layout served: <root>/<experiment>/<run>/manifest.json plus the files it lists.
   GET /runs                          every run's manifest, newest first
   GET /runs/<experiment>/<run>       one manifest
   GET /runs/<experiment>/<run>/<file>  a file of that run (e.g. run.rrd), with Range
+Files carry a content-hash ETag (sha256, recomputed only when size or mtime changes) and
+Cache-Control: no-cache, so a browser revalidates by content and gets 304 instead of the bytes.
 Listens on 127.0.0.1 only; there is no write path.
 """
 import argparse
+import hashlib
 import json
 import mimetypes
 import re
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+
+_hashes = {}
+_hash_lock = threading.Lock()
+
+
+def etag(path):
+    """sha256 of the file content as a strong ETag, cached by (size, mtime)."""
+    st = path.stat()
+    key = (str(path), st.st_size, st.st_mtime_ns)
+    with _hash_lock:
+        if key in _hashes:
+            return _hashes[key]
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    tag = f'"{h.hexdigest()}"'
+    with _hash_lock:
+        _hashes[key] = tag
+    return tag
 
 
 def run_dir(root, experiment, run):
@@ -60,9 +84,17 @@ def make_handler(root):
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
-            self.wfile.write(data)
+            if not self.head:
+                self.wfile.write(data)
 
         def do_GET(self):
+            self.serve(head=False)
+
+        def do_HEAD(self):
+            self.serve(head=True)
+
+        def serve(self, head):
+            self.head = head
             parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/")]
             if parts == ["runs"]:
                 return self.send_json(200, all_runs(root))
@@ -81,8 +113,21 @@ def make_handler(root):
             if not path.is_file():
                 return self.send_json(404, {"error": "file missing"})
             size = path.stat().st_size
+            tag = etag(path)
+            cache = {"ETag": tag, "Cache-Control": "no-cache", "Access-Control-Allow-Origin": "*"}
+            match = self.headers.get("If-None-Match", "")
+            if tag in [t.strip().removeprefix("W/") for t in match.split(",")]:
+                self.send_response(304)
+                for k, v in cache.items():
+                    self.send_header(k, v)
+                self.end_headers()
+                return
             start, end, code = 0, size - 1, 200
             rng = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range", ""))
+            # a range only applies to the version the client holds (If-Range)
+            if_range = self.headers.get("If-Range")
+            if if_range and if_range != tag:
+                rng = None
             if rng and (rng[1] or rng[2]):
                 if rng[1]:
                     start = int(rng[1])
@@ -101,8 +146,11 @@ def make_handler(root):
             self.send_header("Content-Length", str(end - start + 1))
             if code == 206:
                 self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            for k, v in cache.items():
+                self.send_header(k, v)
             self.end_headers()
+            if self.head:
+                return
             with path.open("rb") as f:
                 f.seek(start)
                 left = end - start + 1
