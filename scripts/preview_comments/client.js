@@ -2536,7 +2536,7 @@
   });
   find(".thread-quote").addEventListener("click", () => {
     const m = find(".thread-quote").textContent.match(/^Video (.+) @ (\d+):([\d.]+)$/);
-    const video = m && [...document.querySelectorAll(".vp-doc video")].find(v => videoName(v) === m[1]);
+    const video = m && findVideo(document.querySelector(".vp-doc") || document, m[1]);
     if (!video) return;
     video.currentTime = Number(m[2]) * 60 + Number(m[3]);
     closeHistory();
@@ -4095,7 +4095,7 @@
         }
       } else if (comment.kind === "figure" && doc && /^Video .+ @ /.test(comment.quote)) {
         const name = comment.quote.slice(6, comment.quote.lastIndexOf(" @ "));
-        const el = [...doc.querySelectorAll("video")].find(v => videoName(v) === name);
+        const el = findVideo(doc, name);
         if (el) marks.push({ custom: true, comment, range: { getBoundingClientRect: () => el.getBoundingClientRect() } });
       } else if (doc && CSS.highlights) {
         const range = locate(doc, comment.quote);
@@ -4237,7 +4237,19 @@
     if (sendKey(event)) { event.preventDefault(); interruptRequested = event.shiftKey; find(".reply-form").requestSubmit(); }
   });
   const clock = seconds => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}`;
-  const videoName = video => (video.currentSrc || video.src || "video").split("/").pop().split("?")[0];
+  const videoPath = video => (video.currentSrc || video.src || "video").split("?")[0].split("/").filter(Boolean);
+  // The file name, widened with parent folders only as far as needed to tell this page's videos apart.
+  const videoName = video => {
+    const mine = videoPath(video), others = [...(video.ownerDocument || document).querySelectorAll("video")].filter(v => v !== video).map(videoPath);
+    let n = 1;
+    while (n < mine.length && others.some(o => o.slice(-n).join("/") === mine.slice(-n).join("/"))) n++;
+    return mine.slice(-n).join("/");
+  };
+  // Comments made before names were widened carry only the file name.
+  const findVideo = (root, name) => {
+    const all = [...root.querySelectorAll("video")];
+    return all.find(v => videoName(v) === name) || all.find(v => videoPath(v).pop() === name);
+  };
   function enhanceVideos() {
     for (const video of document.querySelectorAll(".vp-doc video")) {
       if (video.dataset.adrBar) continue;

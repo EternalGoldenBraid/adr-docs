@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.217.1 - 2026-12-03
+
+- Fix: a comment on a video moment named the video only by file name, so pages with several `video.mp4` files (one per folder) could not tell them apart and the quote jumped to the wrong video. The name now includes as many parent folders as needed to be unique on the page. Older comments with a bare file name still open the first matching video.
+
 ## 0.217.0 - 2026-12-02
 
 - Fix: the roster's `Machine` column is now compared with the mesh's name for this machine (`self`, or `machine`, in `machines.json`), not the OS hostname. On a box whose hostname differs from its mesh name, local agents were treated as remote and the load and verified state read over ssh failed. Peers are reached over ssh by their `machines.json` route, not the bare name.
