@@ -29,7 +29,7 @@ A resolved thread stays closed, with its bubble hidden, until Copilot replies *a
 
 The list has five tabs: `P` This page, `H` Page history, `O` Open, `R` Resolved and `A` All. All lists every thread on every page, resolved or not, newest activity first, with the time of the last activity on each card. Open lists the threads you have not resolved yourself, so one you resolved drops out even when others still owe a vote.
 
-`:published https://example.org/site/` makes the **Published ↗** toolbar button open the published copy of the site in a new tab. `:published off` clears it (the button stays, dimmed, and says how to set it), and `:published` alone shows the current address. The address is a per-store setting, so every page of the site gets the button.
+`:published https://example.org/site/` makes the **Published ↗** toolbar button open the published copy of the site in a new tab. `:published off` clears the override (the button stays, dimmed when no address is found), and `:published` alone shows the current address. With no address set, ADR asks the `origin` repository for its GitHub Pages address (through `gh`, so `gh auth login` for that host is needed) and uses that; `:published URL` overrides it. The address is a per-store setting, so every page of the site gets the button.
 
 Keyboard triage: in the list `j`/`k` move, `l` or Enter opens, `r` resolves the
 row and moves to the next, `[`/`]` (or `k` from the first row, then `h`/`l`) switch tabs, `g`/`G` jump to the ends. In a

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import test from "node:test";
-import { startCommentBridge } from "../scripts/preview_comments/server.mjs";
+import { pagesRepo, startCommentBridge } from "../scripts/preview_comments/server.mjs";
 import { previewComments } from "../scripts/preview_comments/vite-plugin.mjs";
 import { commentAttention, withdrawLegacyComments } from "../scripts/preview_comments/extension.mjs";
 
@@ -726,4 +726,11 @@ test("a thread keeps everyone ever addressed, and a mute removes notices but not
     await bridge.close();
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("the Pages repository is read from an origin remote", () => {
+  assert.deepEqual(pagesRepo("https://ghe.example.com/team/site.git\n"), { host: "ghe.example.com", repo: "team/site" });
+  assert.deepEqual(pagesRepo("git@github.com:me/site"), { host: "github.com", repo: "me/site" });
+  assert.deepEqual(pagesRepo("https://user@github.com/me/site/"), { host: "github.com", repo: "me/site" });
+  assert.equal(pagesRepo("/some/local/path"), null);
 });

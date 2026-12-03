@@ -9,6 +9,11 @@ import { homedir, hostname } from "node:os";
 import { execFile, spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+// "https://host/owner/repo(.git)" or "git@host:owner/repo(.git)" -> { host, repo: "owner/repo" }.
+export function pagesRepo(remote) {
+  const match = /^(?:https?:\/\/(?:[^@/]+@)?|(?:ssh:\/\/)?git@)([^/:]+)[/:](?:\d+\/)?([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/.exec(String(remote).trim());
+  return match ? { host: match[1], repo: match[2] } : null;
+}
 const OWNER_CLOSE_FROM = "2026-11-23T05:30:00Z";
 const PAGE_OWNER_FROM = "2026-11-23T05:50:00Z";
 const USER_MARK_FROM = "2026-11-21T00:00:00";
@@ -175,7 +180,21 @@ export async function startCommentBridge({
   const autopilot = slug => (slug && live(settings.autopilotAgents?.[slug])) || live(settings.autopilot);
   const liveAgents = () => Object.fromEntries(Object.entries(settings.autopilotAgents ?? {}).filter(([, ap]) => live(ap)));
   const autopilotNote = slug => { const ap = autopilot(slug); return ap ? `Autopilot is on until ${ap.until}: keep working, post one finish report, ask only if blocked, and do not wait for votes or resolves.${ap.brief ? ` Brief: ${ap.brief}` : ""}` : ""; };
-  const effective = () => ({ ...settings, autopilot: autopilot() ?? undefined, autopilotAgents: liveAgents(), owner: ownerName(), team: teamNames(), roster: roster(), fromRoster: agents().length > 0 });
+  // With no `published` setting, the Pages address of the origin repository (asked of `gh api .../pages`) is used; best effort, refreshed every ten minutes.
+  let pagesUrl, pagesAt = 0;
+  const detectPages = () => {
+    if (Date.now() - pagesAt < 600_000) return;
+    pagesAt = Date.now();
+    execFile("git", ["remote", "get-url", "origin"], { cwd: root, timeout: 5000 }, (error, remote) => {
+      const found = error ? null : pagesRepo(remote);
+      if (!found) return;
+      execFile("gh", ["api", "--hostname", found.host, `repos/${found.repo}/pages`, "--jq", ".html_url"], { timeout: 10_000 }, (failed, out) => {
+        const url = failed ? "" : out.trim();
+        if (/^https?:\/\//.test(url)) pagesUrl = url;
+      });
+    });
+  };
+  const effective = () => (detectPages(), { ...settings, published: settings.published ?? pagesUrl, autopilot: autopilot() ?? undefined, autopilotAgents: liveAgents(), owner: ownerName(), team: teamNames(), roster: roster(), fromRoster: agents().length > 0 });
   const canon = name => agents().find(row => row.legacy === name && row.slug !== name)?.slug ?? name;
   const addressed = (comment, name) => comment.to?.length ? comment.to.map(canon).includes(name) : name === ownerName();
   const readBy = (comment, name) => name === ownerName() ? comment.seen : Boolean(comment.readBy?.[name]);
