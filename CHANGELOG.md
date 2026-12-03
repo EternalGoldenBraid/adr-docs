@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.220.0 - 2026-12-03
+
+- Feature: `:published URL` puts a **Published ↗** button in the toolbar that opens the site's published copy; `:published off` removes it. It is a store setting (`published` in `settings.json`, http(s) URLs only).
+
 ## 0.219.0 - 2026-12-03
 
 - Feature: the History panel has an **All** tab (`A`, or `-h` then `A`) listing every thread on every page, resolved or not, newest activity first, each card showing when it was last active. It finds a thread whose page or wording is forgotten.

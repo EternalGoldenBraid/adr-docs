@@ -198,6 +198,7 @@
     <div class="dock"><div class="toolbar" hidden>
     <button class="vim-mode" type="button" title="h/j/k/l: move · v: select · c: comment (page if nothing selected) · -m: session chat · s: region screenshot · -h: history · Esc: normal">Vim</button>
     <button class="history-toggle" type="button">History</button>
+    <button class="published" type="button" hidden>Published ↗</button>
     <button class="export-page" type="button" title="Download this page as a file that opens offline (:export)">Export</button>
     <button class="figure-save" type="button" title="Save a graph, SVG, image or canvas as a large figure file (:figure)">Figure</button>
     <button class="toggle" type="button">Comment</button></div>
@@ -548,7 +549,7 @@
     ]],
     ["Search & commands", [
       "/ or :grep [-d N] [-u N] [-s] [-p|-c] <regex> searches pages and threads (no flag: all pages; -d 0: this page; -d N: N levels below; -u N: N ancestors; -1 = all)",
-      "Commands: :set :help [section] :man :history :threads :chat :comment :tree :new :present :export [single|compress] :read [stop] :figure :restart :grep :vim off|on :order newest|oldest :calm [site|off] :autopilot HOURS [brief]|off :keys",
+      "Commands: :set :help [section] :man :history :threads :chat :comment :tree :new :present :export [single|compress] :read [stop] :figure :restart :grep :vim off|on :order newest|oldest :calm [site|off] :autopilot HOURS [brief]|off :published URL|off :keys",
       ":autopilot 8 finish the join runs: for that many hours ADR sends no nudges and every note to an agent says to keep working, post one finish report and not wait for votes or resolves. The brief goes to everyone. The Autopilot button in the history header does the same; :autopilot off ends it.",
       ":calm silences ADR on this page (:calm site: every page; :calm off restores): no shortcuts, comment popups, screenshots or marks, so a page with its own controls is left alone. Only : still works; the status bar shows CALM.",
       ":threads opens the threads about this page: those started on it and those whose text links to it. In the What's new list (n), 💬 N counts them and t opens the page with them.",
@@ -690,6 +691,11 @@
       localStorage.setItem(CALM_KEY, JSON.stringify(next));
       syncCalm();
       message(on ? `Calm: ADR is quiet ${site ? "on every page" : "on this page"}; only ":" works. ":calm off" restores it.` : "Calm off: comments and keys are back.");
+    },
+    published: arg => {
+      const off = /^(off|none)$/i.test(arg || "");
+      if (!arg) return message(settings.published ? "Published site: " + settings.published : "No published site set. Usage: :published URL | off", !settings.published);
+      return api("settings", { published: off ? null : arg.trim() }).then(v => { settings = v; showPublished(); message(off ? "Published link removed" : "Published site: " + v.published); }).catch(e => message(e.message, true));
     },
     tts: arg => ["on", "off"].includes(arg) ? api("settings", { tts: arg === "on" }).then(v => { settings = v; message("Read aloud auto-start: " + arg); }).catch(e => message(e.message, true)) : message("Read-aloud auto-start is " + (settings.tts === false ? "off" : "on") + ". Usage: :tts on|off", true),
     autopilot: (_first, line = "") => setAutopilot(line),
@@ -1436,7 +1442,12 @@
     if (answer) setAutopilot(answer);
   });
   let settings = { owner: "owner", team: [], default: "owner", last: [] };
-  const loadSettings = () => api("settings").then(value => { settings = value; showAutopilot(); }).catch(() => {});
+  const showPublished = () => {
+    const button = find(".published");
+    button.hidden = !settings.published;
+    if (settings.published) button.title = `Open the published site: ${settings.published} (:published URL|off)`;
+  };
+  const loadSettings = () => api("settings").then(value => { settings = value; showAutopilot(); showPublished(); }).catch(() => {});
   const recipients = () => [...new Set([settings.owner, ...settings.team])];
   // A message's `from` is a display name ("ADR agent"); recipients are slugs ("adr-agent"). Unknown names are dropped.
   const recipientFor = name => {
@@ -2530,6 +2541,7 @@
     }
   }
   find(".export-page").addEventListener("click", () => exportPage());
+  find(".published").addEventListener("click", () => window.open(settings.published, "_blank", "noopener"));
   find(".history-toggle").addEventListener("click", () => history.hidden ? openHistory() : closeHistory());
   find(".history-close").addEventListener("click", closeHistory);
   find(".history-refresh").addEventListener("click", () => refreshHistory().catch(historyError));

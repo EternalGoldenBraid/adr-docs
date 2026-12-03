@@ -29,6 +29,8 @@ A resolved thread stays closed, with its bubble hidden, until Copilot replies *a
 
 The list has five tabs: `P` This page, `H` Page history, `O` Open, `R` Resolved and `A` All. All lists every thread on every page, resolved or not, newest activity first, with the time of the last activity on each card. Open lists the threads you have not resolved yourself, so one you resolved drops out even when others still owe a vote.
 
+`:published https://example.org/site/` adds a **Published ↗** button to the toolbar that opens the published copy of the site in a new tab. `:published off` removes it, and `:published` alone shows the current address. The address is a per-store setting, so every page of the site gets the button.
+
 Keyboard triage: in the list `j`/`k` move, `l` or Enter opens, `r` resolves the
 row and moves to the next, `[`/`]` (or `k` from the first row, then `h`/`l`) switch tabs, `g`/`G` jump to the ends. In a
 thread `j`/`k` step through the messages (and scroll), `J`/`K` go to the next or previous thread, `r` resolves (back to the list

@@ -480,6 +480,9 @@ test("comments addressed to other agents stay out of the owner's unread and are 
   assert.equal((await post("bad", ["no spaces"])).status, 400);
   assert.equal((await call("/settings", { owner: "alice", team: ["alice", "bob"], default: "last" })).body.default, "last");
   assert.equal((await call("/settings", { autopilot: { hours: 0 } })).status, 400);
+  assert.equal((await call("/settings", { published: "javascript:alert(1)" })).status, 400);
+  assert.equal((await call("/settings", { published: "https://example.org/site/" })).body.published, "https://example.org/site/");
+  assert.equal((await call("/settings", { published: null })).body.published, undefined);
   const on = (await call("/settings", { autopilot: { hours: 2, brief: "finish the runs" } })).body.autopilot;
   assert.match(on.brief, /finish the runs/);
   assert.match(bridge.unanswered({ as: "bob" }).autopilot, /keep working/);

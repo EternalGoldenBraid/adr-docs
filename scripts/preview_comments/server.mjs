@@ -1309,6 +1309,15 @@ export async function startCommentBridge({
             next.default = body.default;
           }
           if (body.tts !== undefined) next.tts = body.tts === true;
+          if (body.published !== undefined) {
+            if (!body.published) delete next.published;
+            else {
+              let url;
+              try { url = new URL(body.published); } catch { throw new Error("Published must be a full http(s) URL."); }
+              if (!/^https?:$/.test(url.protocol) || body.published.length > 500) throw new Error("Published must be a full http(s) URL.");
+              next.published = url.href;
+            }
+          }
           if (body.autopilot !== undefined) {
             const ap = body.autopilot;
             if (!ap) delete next.autopilot;
