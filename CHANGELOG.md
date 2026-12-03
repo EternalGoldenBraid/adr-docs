@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.221.1 - 2026-12-03
+
+- Fix: the **Published ↗** button sits beside the Comments pill, always visible; it was inside the toolbar, which stays closed until the pill is clicked.
+
 ## 0.221.0 - 2026-12-03
 
 - Feature: the **Published ↗** button needs no setup when the `origin` repository has GitHub Pages: ADR reads the address with `gh api repos/OWNER/REPO/pages` (any host `gh` is logged in to) and refreshes it every ten minutes. `:published URL` still overrides it.

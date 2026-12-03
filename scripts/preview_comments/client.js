@@ -41,7 +41,7 @@
       .history.mini:not(.full) :is(.tabs,.history-counts,.history-team,.history-autopilot,.history-refresh,.thread-back,.thread-list){display:none!important}
       .history.full{position:fixed;inset:0;width:auto;max-height:none;height:100vh;margin:0;border-radius:0;z-index:5}
       .history.full{padding:0 4vw}.history.full>*{margin-left:0;margin-right:0}.history.full .history-head{padding-left:0;padding-right:0}.history.full .note{margin-right:0}.history.full .note.mine{margin-left:12vw}.history.full .note.copilot{margin-right:12vw}
-      .published.unset{opacity:.55}
+      .dock-row{display:flex;gap:6px;align-items:center}.published{opacity:.85}.published.unset{opacity:.5}
       .history-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.drag-handle{cursor:grab;touch-action:none}.drag-handle:active{cursor:grabbing}
       select{font:inherit;padding:6px;background:#292d35;color:#eee;border:1px solid #59616d;border-radius:6px}
       .history{padding:0}.history>*{margin-left:20px;margin-right:20px}
@@ -199,11 +199,10 @@
     <div class="dock"><div class="toolbar" hidden>
     <button class="vim-mode" type="button" title="h/j/k/l: move · v: select · c: comment (page if nothing selected) · -m: session chat · s: region screenshot · -h: history · Esc: normal">Vim</button>
     <button class="history-toggle" type="button">History</button>
-    <button class="published" type="button">Published ↗</button>
     <button class="export-page" type="button" title="Download this page as a file that opens offline (:export)">Export</button>
     <button class="figure-save" type="button" title="Save a graph, SVG, image or canvas as a large figure file (:figure)">Figure</button>
     <button class="toggle" type="button">Comment</button></div>
-    <button class="pill" type="button" aria-expanded="false"><span class="dot"></span><span class="pill-label">Comments</span></button></div>`;
+<div class="dock-row"><button class="published" type="button">Published ↗</button>    <button class="pill" type="button" aria-expanded="false"><span class="dot"></span><span class="pill-label">Comments</span></button></div></div>`;
   document.body.append(host);
   // ":order newest|oldest": newest replies first, with the reply box above them. The messages are rendered in visual order, so j/k and g/G follow what is on screen.
   const newestFirst = () => localStorage.getItem("preview-comments-order") === "newest";
