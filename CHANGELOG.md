@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.222.0 - 2026-12-03
+
+- Feature: the site's top bar gets a **Published ↗** link to the published copy of the page being read (the published address plus this page's path); it is absent on the published site itself. The toolbar button opens the same address. The button beside the pill is gone.
+
 ## 0.221.1 - 2026-12-03
 
 - Fix: the **Published ↗** button sits beside the Comments pill, always visible; it was inside the toolbar, which stays closed until the pill is clicked.

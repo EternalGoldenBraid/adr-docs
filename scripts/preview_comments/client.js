@@ -41,7 +41,7 @@
       .history.mini:not(.full) :is(.tabs,.history-counts,.history-team,.history-autopilot,.history-refresh,.thread-back,.thread-list){display:none!important}
       .history.full{position:fixed;inset:0;width:auto;max-height:none;height:100vh;margin:0;border-radius:0;z-index:5}
       .history.full{padding:0 4vw}.history.full>*{margin-left:0;margin-right:0}.history.full .history-head{padding-left:0;padding-right:0}.history.full .note{margin-right:0}.history.full .note.mine{margin-left:12vw}.history.full .note.copilot{margin-right:12vw}
-      .dock-row{display:flex;gap:6px;align-items:center}.published{opacity:.85}.published.unset{opacity:.5}
+      .published.unset{opacity:.5}
       .history-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.drag-handle{cursor:grab;touch-action:none}.drag-handle:active{cursor:grabbing}
       select{font:inherit;padding:6px;background:#292d35;color:#eee;border:1px solid #59616d;border-radius:6px}
       .history{padding:0}.history>*{margin-left:20px;margin-right:20px}
@@ -199,10 +199,11 @@
     <div class="dock"><div class="toolbar" hidden>
     <button class="vim-mode" type="button" title="h/j/k/l: move · v: select · c: comment (page if nothing selected) · -m: session chat · s: region screenshot · -h: history · Esc: normal">Vim</button>
     <button class="history-toggle" type="button">History</button>
+    <button class="published" type="button">Published ↗</button>
     <button class="export-page" type="button" title="Download this page as a file that opens offline (:export)">Export</button>
     <button class="figure-save" type="button" title="Save a graph, SVG, image or canvas as a large figure file (:figure)">Figure</button>
     <button class="toggle" type="button">Comment</button></div>
-<div class="dock-row"><button class="published" type="button">Published ↗</button>    <button class="pill" type="button" aria-expanded="false"><span class="dot"></span><span class="pill-label">Comments</span></button></div></div>`;
+    <button class="pill" type="button" aria-expanded="false"><span class="dot"></span><span class="pill-label">Comments</span></button></div>`;
   document.body.append(host);
   // ":order newest|oldest": newest replies first, with the reply box above them. The messages are rendered in visual order, so j/k and g/G follow what is on screen.
   const newestFirst = () => localStorage.getItem("preview-comments-order") === "newest";
@@ -1442,7 +1443,28 @@
     if (answer) setAutopilot(answer);
   });
   let settings = { owner: "owner", team: [], default: "owner", last: [] };
+  // The published copy of the page being read: the published address plus this page's path (none on the published site itself).
+  const publishedHref = () => {
+    if (!settings.published) return "";
+    const base = new URL(settings.published);
+    return base.origin === location.origin ? "" : base.href.replace(/\/$/, "") + location.pathname + location.search + location.hash;
+  };
+  // The site's own top bar (VitePress) gets the same link, since the toolbar stays closed until the pill is clicked.
+  function placePublished() {
+    const bar = document.querySelector(".VPNavBarMenu, .VPNavBar .content-body");
+    let link = document.querySelector("a.adr-published");
+    const href = publishedHref();
+    if (!bar || !href) { link?.remove(); return; }
+    if (!link) {
+      link = Object.assign(document.createElement("a"), { className: "adr-published VPLink link", textContent: "Published ↗", target: "_blank", rel: "noopener", title: "The published copy of this page" });
+      link.style.cssText = "display:flex;align-items:center;padding:0 12px;font-size:14px;font-weight:500;color:var(--vp-c-text-1)";
+      bar.append(link);
+    }
+    if (link.href !== href) link.href = href;
+  }
+  setInterval(placePublished, 1000);
   const showPublished = () => {
+    placePublished();
     const button = find(".published");
     button.classList.toggle("unset", !settings.published);
     button.title = settings.published ? `Open the published site: ${settings.published} (:published URL|off)` : "No published site set yet: :published URL";
@@ -2541,7 +2563,7 @@
     }
   }
   find(".export-page").addEventListener("click", () => exportPage());
-  find(".published").addEventListener("click", () => settings.published ? window.open(settings.published, "_blank", "noopener") : message("No published site set yet. Type :published URL", true));
+  find(".published").addEventListener("click", () => settings.published ? window.open(publishedHref() || settings.published, "_blank", "noopener") : message("No published site set yet. Type :published URL", true));
   find(".history-toggle").addEventListener("click", () => history.hidden ? openHistory() : closeHistory());
   find(".history-close").addEventListener("click", closeHistory);
   find(".history-refresh").addEventListener("click", () => refreshHistory().catch(historyError));
