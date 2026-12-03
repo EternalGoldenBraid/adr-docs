@@ -403,7 +403,7 @@
   let selectedThread;
   let historyFilter = "page";
   let pendingFocus;
-  const FILTERS = [["page", "This page"], ["pagehist", "Page history"], ["unresolved", "Open"], ["resolved", "Resolved"]];
+  const FILTERS = [["page", "This page"], ["pagehist", "Page history"], ["unresolved", "Open"], ["resolved", "Resolved"], ["all", "All"]];
   // Highlights and notes carry no resolve state and stay out of triage.
   const isNote = comment => Boolean(comment.note || comment.highlight && !comment.comment);
   let historyTimer;
@@ -502,7 +502,7 @@
     bar.hidden = !vimEnabled && !find(".agent-status")?.classList.contains("blocked");
     find(".sb-hint").textContent = !history.hidden ? (selectedThread
       ? "j/k scroll messages · J/K next/prev thread · q reply to message · p read · r resolve · i reply · o page · h back · Esc"
-      : "j/k move · l open · o go to page · r resolve · [ ] tabs · P page H page history O open · R resolved · Esc") : visual ? "c comment · Esc cancel · hjkl extend" : caretMode ? `hjklwb move caret · ${KM.page.visual} select · V paragraph · ${KM.page.comment} comment · Esc scroll mode` : `j/k scroll · i caret · ${KM.page.visual} select text · ${KM.page.comment} comment · ${KM.leader}${KM.leaderKeys.history} threads · ] next awaiting · : commands · :help`;
+      : "j/k move · l open · o go to page · r resolve · [ ] tabs · P page H page history O open · R resolved · A all · Esc") : visual ? "c comment · Esc cancel · hjkl extend" : caretMode ? `hjklwb move caret · ${KM.page.visual} select · V paragraph · ${KM.page.comment} comment · Esc scroll mode` : `j/k scroll · i caret · ${KM.page.visual} select text · ${KM.page.comment} comment · ${KM.leader}${KM.leaderKeys.history} threads · ] next awaiting · : commands · :help`;
     find(".sb-mode").textContent = `-- ${mode}${prefix ? " " + prefix : ""}${autopilotActive ? " · AUTOPILOT" : ""} --`;
     vimButton.setAttribute("aria-pressed", String(vimEnabled));
   }
@@ -527,7 +527,7 @@
     ]],
     ["History", [
       "j/k move · l or Enter open · r resolve · p read aloud · o go to page · g/G ends",
-      "Tabs: [ ] switch · P this page · H page history · O open (not resolved by you) · R resolved",
+      "Tabs: [ ] switch · P this page · H page history · O open (not resolved by you) · R resolved · A all threads, last active first",
       "f toggles the history panel full screen · In a thread: j/k messages · J/K next/previous thread · r resolve · p read aloud (p pause · < > skip) · q reply to a message or selection · u jump to the quoted message · i reply · n new child thread · s attach region · h back",
     ]],
     ["Graph", [
@@ -2089,6 +2089,7 @@
     }));
     list.replaceChildren();
     const filter = historyFilter;
+    const lastActive = iso => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
     const rows = [...historyComments].sort((a, b) => new Date(b.updatedAt || b.at) - new Date(a.updatedAt || a.at));
     const linkedHere = comment => comment.kind !== "session" && pagePath(comment.url) !== hereLink() && (cameFrom(hereLink(), comment) || mentionsPage(comment, hereLink()));
     const groups = { here: [], linked: [] };
@@ -2119,7 +2120,8 @@
       const marks = comment.resolved ? [] : resolveMarks(comment);
       badge.textContent = [comment.resolved ? (hasFresh(comment) ? "resolved · new reply" : "resolved") : awaiting(comment) ? "awaiting you" : "",
         comment.replies.length ? `💬${comment.replies.length}` : "", links ? `🔗${links}` : "",
-        comment.kind !== "session" && pagePath(comment.url) !== pagePath(location.href) ? pagePath(comment.url) : ""].filter(Boolean).join(" · ");
+        comment.kind !== "session" && pagePath(comment.url) !== pagePath(location.href) ? pagePath(comment.url) : "",
+        filter === "all" ? lastActive(comment.updatedAt || comment.at) : ""].filter(Boolean).join(" · ");
       const fresh = hasFresh(comment);
       if (fresh) { card.classList.add("fresh"); badge.textContent = ["NEW", badge.textContent].filter(Boolean).join(" · "); }
       top.append(Object.assign(document.createElement("i"), { className: "newdot", title: "Unread reply" }), section, badge);
@@ -3033,7 +3035,7 @@
     let handled = true;
     const values = FILTERS.map(([value]) => value);
     if (key === "f") { event.preventDefault(); find(".history-full").click(); return; }
-    const tabKey = { P: "page", H: "pagehist", O: "unresolved", R: "resolved" }[key];
+    const tabKey = { P: "page", H: "pagehist", O: "unresolved", R: "resolved", A: "all" }[key];
     if (!selectedThread && tabKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
       setFilter(tabKey);
     } else if (!selectedThread && field?.classList.contains("tab")) {

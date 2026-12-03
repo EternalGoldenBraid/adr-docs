@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.219.0 - 2026-12-03
+
+- Feature: the History panel has an **All** tab (`A`, or `-h` then `A`) listing every thread on every page, resolved or not, newest activity first, each card showing when it was last active. It finds a thread whose page or wording is forgotten.
+
 ## 0.218.0 - 2026-12-03
 
 - Feature: `scripts/gates/catalog_service.py` serves run files with a content-hash `ETag` (sha256, recomputed only when size or mtime changes), `Cache-Control: no-cache`, 304 on a matching `If-None-Match`, `HEAD`, and `If-Range`. A browser revalidates by content instead of re-downloading videos.

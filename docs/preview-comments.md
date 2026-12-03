@@ -27,7 +27,7 @@ Copilot; the reply box stays at the bottom.
 
 A resolved thread stays closed, with its bubble hidden, until Copilot replies *after* it was resolved; it then returns to the open tabs, marked "new reply", until you open it (or press `r` on it). A sign-off sent together with the resolution does not count.
 
-The list has four tabs: `P` This page, `H` Page history, `O` Open and `R` Resolved. Open lists the threads you have not resolved yourself, so one you resolved drops out even when others still owe a vote.
+The list has five tabs: `P` This page, `H` Page history, `O` Open, `R` Resolved and `A` All. All lists every thread on every page, resolved or not, newest activity first, with the time of the last activity on each card. Open lists the threads you have not resolved yourself, so one you resolved drops out even when others still owe a vote.
 
 Keyboard triage: in the list `j`/`k` move, `l` or Enter opens, `r` resolves the
 row and moves to the next, `[`/`]` (or `k` from the first row, then `h`/`l`) switch tabs, `g`/`G` jump to the ends. In a
