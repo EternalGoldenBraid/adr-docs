@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.224.0 - 2026-12-04
+
+- Feature: a DocGraph node `link` that is a full URL opens in a new tab (it replaced the page before), so a node can point at a console or dashboard. A site path now opens in a floating preview window beside the graph (Open ↗ follows it, Esc or ✕ closes it); a page in the window carries no review chrome of its own (`?adr-peek`).
+- Docs: the document-review skill says how to write replies and status comments (bold verdict, short labelled sections, one item per line).
+- Docs: the graph-authoring recipe (JSON fields, box sizes, palette, icons, edges) is in the README and the document-review skill.
+
 ## 0.223.0 - 2026-12-03
 
 - Feature: `adr proxy` answers on one fixed port (8090; `--port` or `ADR_PROXY_PORT` change it) and sends `http://NAME.localhost:8090/` to the server started with `--name NAME`, on whatever port it has now, websockets included. A bookmark or open tab survives a restart on another port. `adr daemon` runs the proxy too. A bare name still needs the port; port 80 would need `sudo sysctl net.ipv4.ip_unprivileged_port_start=80` and `--port 80`.

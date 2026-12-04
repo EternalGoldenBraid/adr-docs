@@ -23,6 +23,7 @@ const editorBox = ref({ left: 0, top: 0, width: 240 })
 const connecting = ref(false)
 const editMode = ref(false)
 const help = ref(false)
+const peek = ref(null)
 const mode = ref('normal')
 // The page owns the keys until the graph is clicked; Esc in normal mode hands them back.
 const active = ref(false)
@@ -320,13 +321,15 @@ function openSelected() {
   if (id) showLayer(id)
 }
 
+// An external URL opens in a new tab; a site page opens in a floating window so the graph stays where it is.
 function openLink(n) {
   const link = n.data('link')
   if (!link) return false
-  if (/^[a-z][a-z\d+.-]*:/i.test(link)) location.href = link
-  else router.go(withBase(link))
+  if (/^[a-z][a-z\d+.-]*:/i.test(link)) window.open(link, '_blank', 'noopener,noreferrer')
+  else peek.value = { title: n.data('title') || link, src: withBase(link).replace(/^([^#?]*)(\?[^#]*)?/, (_, path, query) => `${path}${query ? query + '&' : '?'}adr-peek`), href: withBase(link) }
   return true
 }
+function followPeek() { const to = peek.value.href; peek.value = null; router.go(to) }
 // A node's `code` is "repo:path#L12". The repo map (/code-repos.json: {repo: {local, github, ref}}) turns it into ADR's own Vim-key code viewer on a local
 // preview (/__adr/code/...) and a GitHub blob link anywhere else, so one field serves both cases whatever editor anyone uses.
 let codeRepos = null
@@ -697,6 +700,7 @@ function onKey(e) {
   if (!vimOn.value) return
   const k = e.key
   if (k === 'Escape') {
+    if (peek.value) { peek.value = null; return }
     if (help.value) { help.value = false; return }
     if (mode.value !== 'normal') setMode('normal')
     else deactivate()
@@ -826,6 +830,14 @@ onUnmounted(() => { removeEventListener('hashchange', landOnNode); document.remo
         <div v-if="finder.q.trim() && !hits.length" class="xp-find-none">no match in this graph</div>
       </div>
     </div>
+    <div v-if="peek" class="xp-peek">
+      <div class="xp-peek-bar">
+        <strong>{{ peek.title }}</strong>
+        <button @click="followPeek">Open ↗</button>
+        <button @click="peek = null">✕</button>
+      </div>
+      <iframe :src="peek.src" :title="peek.title"></iframe>
+    </div>
     <div v-if="help" class="xp-help"><pre v-text="HELP"></pre></div>
     <div v-if="editor" class="xp-edit" :style="{ left: editorBox.left + 'px', top: editorBox.top + 'px', width: editorBox.width + 'px' }"
       @keydown.esc="editor = null">
@@ -841,7 +853,11 @@ onUnmounted(() => { removeEventListener('hashchange', landOnNode); document.remo
 </template>
 
 <style>
-.xp { padding: 8px 16px; color: var(--vp-c-text-1); }
+.xp-peek { position: absolute; right: 12px; top: 56px; bottom: 12px; width: min(560px, 60%); z-index: 20; display: flex; flex-direction: column; background: var(--vp-c-bg, #fff); border: 1px solid #38bdf8; border-radius: 8px; box-shadow: 0 8px 30px #0008; overflow: hidden; }
+.xp-peek-bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #0f172a; color: #f8fafc; }
+.xp-peek-bar strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-peek iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+.xp { position: relative; padding: 8px 16px; color: var(--vp-c-text-1); }
 .xp:fullscreen { background: var(--vp-c-bg, #1b1b1f); padding: 8px 16px; overflow: auto; display: flex; flex-direction: column; }
 .xp:fullscreen .xp-main { flex: 1; min-height: 0; }
 .xp:fullscreen .xp-canvas { height: auto !important; }

@@ -1,5 +1,7 @@
 (() => {
   if (document.getElementById("preview-comment-overlay")) return;
+  // A page shown in a DocGraph preview window carries no review chrome of its own.
+  if (window.top !== window && /[?&]adr-peek\b/.test(location.search)) return;
   if (!window.__adrKeymap?.page) {
     const bar = document.createElement("div");
     bar.textContent = "Agent Doc Review: this preview server is older than its client. Reload extensions and restart the preview.";
