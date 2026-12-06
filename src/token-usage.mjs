@@ -1,0 +1,46 @@
+// Tokens an agent spent, read from its own event log (session.usage_record events), per interaction and per queue item.
+// `work` is what the model processed fresh: input not served from the prompt cache, plus output. Cache reads are kept apart because they dominate input and cost little.
+import { itemTurns } from "./verified-state.mjs";
+
+const empty = () => ({ calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, work: 0, cost: 0 });
+const add = (sum, usage) => {
+  const input = usage.inputTokens ?? 0, cacheRead = usage.cacheReadTokens ?? 0, output = usage.outputTokens ?? 0;
+  sum.calls += 1;
+  sum.input += input;
+  sum.output += output;
+  sum.cacheRead += cacheRead;
+  sum.cacheWrite += usage.cacheWriteTokens ?? 0;
+  sum.reasoning += usage.reasoningTokens ?? 0;
+  sum.work += Math.max(0, input - cacheRead) + output;
+  sum.cost += usage.cost ?? 0;
+};
+
+// Usage per interaction (user message number from 1; 0 is anything before the first message), then split over the items that interaction first met.
+// An interaction that met n items gives each 1/n of its work and is reported as `sharedWith: n`; one that met none is `unattributed`.
+export function tokenUsage(lines, items = []) {
+  const perInteraction = new Map();
+  const total = empty();
+  let interaction = 0, since = null, until = null;
+  for (const line of lines) {
+    let event;
+    try { event = JSON.parse(line); } catch { continue; }
+    if (event.type === "user.message") interaction += 1;
+    else if (event.type === "session.usage_record" && event.data?.usage) {
+      if (!perInteraction.has(interaction)) perInteraction.set(interaction, empty());
+      add(perInteraction.get(interaction), event.data.usage);
+      add(total, event.data.usage);
+      since ??= event.timestamp;
+      until = event.timestamp;
+    }
+  }
+  const turns = itemTurns(lines, items);
+  const met = new Map();
+  for (const row of turns.items) if (row.interaction !== null) met.set(row.interaction, (met.get(row.interaction) ?? 0) + 1);
+  const rows = turns.items.map(row => {
+    const sharedWith = met.get(row.interaction) ?? 0;
+    const used = perInteraction.get(row.interaction);
+    return { id: row.id, test: row.test, interaction: row.interaction, sharedWith, work: used && sharedWith ? Math.round(used.work / sharedWith) : 0, calls: used?.calls ?? 0 };
+  });
+  const attributed = [...met.keys()].reduce((sum, key) => sum + (perInteraction.get(key)?.work ?? 0), 0);
+  return { total, since, until, interactions: perInteraction.size, items: rows, unattributed: total.work - attributed };
+}

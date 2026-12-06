@@ -94,6 +94,18 @@ if (process.argv[2] === "proxy") {
   console.log(`adr proxy: http://NAME.localhost:${port}/ reaches the server started with --name NAME, on whatever port it has now`);
   await new Promise(() => {});
 }
+if (process.argv[2] === "tokens") {
+  const { tokenUsage } = await import("../src/token-usage.mjs");
+  const { readFileSync } = await import("node:fs");
+  const id = process.argv[3];
+  if (!id) { console.error("usage: adr tokens SESSION_ID"); process.exit(1); }
+  let lines;
+  try { lines = readFileSync(join(homedir(), ".copilot", "session-state", id, "events.jsonl"), "utf8").split("\n"); } catch { console.error(`adr tokens: no event log for session ${id}`); process.exit(1); }
+  const { total, since, until, interactions } = tokenUsage(lines);
+  const k = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n);
+  console.log(`${id}  ${since?.slice(0, 16) ?? "-"} → ${until?.slice(0, 16) ?? "-"}  ${interactions} interactions, ${total.calls} model calls\n  work ${k(total.work)} (input not cached ${k(total.input - total.cacheRead)} + output ${k(total.output)}), cache read ${k(total.cacheRead)}, reasoning ${k(total.reasoning)}`);
+  process.exit(0);
+}
 if (process.argv[2] === "list" && process.argv.length === 3) {
   const rows = listServers(storageRoot, { prune: true });
   if (!rows.length) console.log("No ADR servers running.");

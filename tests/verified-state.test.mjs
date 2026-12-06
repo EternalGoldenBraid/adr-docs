@@ -60,3 +60,22 @@ test("the chain hash covers the last N event ids and verifies against the log", 
   assert.ok(verifyChain(lines, state.chain.hash));
   assert.ok(!verifyChain([...lines, ev("tool.execution_complete", "2026-11-20T10:00:59Z", {}, "later")], state.chain.hash));
 });
+
+test("tokens are split over the items an interaction met, and the rest is unattributed", async () => {
+  const { tokenUsage } = await import("../src/token-usage.mjs");
+  const usage = (input, cacheRead, output, t) => ev("session.usage_record", t, { usage: { inputTokens: input, cacheReadTokens: cacheRead, outputTokens: output, cost: 1 } });
+  const lines = [
+    usage(10, 0, 5, "2026-11-20T09:00:00Z"),
+    ev("user.message", "2026-11-20T09:01:00Z", { content: "Answer thread aaaaaaaa and thread bbbbbbbb" }),
+    usage(1000, 900, 100, "2026-11-20T09:02:00Z"),
+    usage(1000, 900, 100, "2026-11-20T09:03:00Z"),
+    ev("user.message", "2026-11-20T09:04:00Z", { content: "something else" }),
+    usage(500, 0, 50, "2026-11-20T09:05:00Z"),
+    "{cut",
+  ];
+  const items = [{ id: "thread-aaaaaaaa", kind: "thread", test: "a" }, { id: "thread-bbbbbbbb", kind: "thread", test: "b" }, { id: "thread-cccccccc", kind: "thread", test: "c" }];
+  const result = tokenUsage(lines, items);
+  assert.equal(result.total.work, 15 + 400 + 550);
+  assert.deepEqual(result.items.map(row => [row.work, row.sharedWith]), [[200, 2], [200, 2], [0, 0]]);
+  assert.equal(result.unattributed, 15 + 550);
+});

@@ -513,6 +513,8 @@ Ordering: every thread nudge is logged to `.adr-data/nudges.jsonl`. An agent's a
 
 `GET /itemturns` (local agents only) maps each queue item to the first interaction that named it, `told` (in the user message) or `acted` (in a tool call), and reports the unmapped share.
 
+`GET /tokens` (local agents only) gives each agent's tokens read from its `session.usage_record` events: totals, and per queue item. `work` is input not served from the prompt cache plus output; cache reads, cache writes, reasoning tokens, model calls and cost are kept apart. An interaction's work is split equally over the items it first met (`sharedWith` says how many); work from interactions that met no item is `unattributed`. `tokenUsage(lines, items)` in `src/token-usage.mjs`; `adr tokens SESSION_ID` prints a session's totals.
+
 The verified state also carries `chain {n, hash}`, a digest of the last 8 event ids of the log, shown on hover in the Team panel; `verifyChain(lines, hash)` checks it against `events.jsonl`.
 
 In the thread list, a reply you have not read shows a red dot, bold text and `NEW`. Resting on a card with j/k for 0.7 s marks it read.

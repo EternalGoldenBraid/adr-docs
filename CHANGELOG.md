@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.225.0 - 2026-12-06
+
+- Feature: token counter per agent and per queue item. `GET /tokens` and `adr tokens SESSION_ID` read `session.usage_record` events from the agent's own log: `work` (input not cached + output), cache reads and writes, reasoning tokens, calls, cost. An interaction's work is split over the queue items it first met (shared n ways, marked `sharedWith`); the rest is `unattributed`. This is the observed side of the token estimate (thread 3a5a7c49); the estimate in the vote and the plot are not built yet.
+
 ## 0.224.0 - 2026-12-04
 
 - Feature: a DocGraph node `link` that is a full URL opens in a new tab (it replaced the page before), so a node can point at a console or dashboard. A site path now opens in a floating preview window beside the graph (Open ↗ follows it, Esc or ✕ closes it); a page in the window carries no review chrome of its own (`?adr-peek`).

@@ -35,6 +35,7 @@ import { readCell, writeCell, readWindow, writeWindow, hashOf } from "./table-ed
 import { addToRoster, bareSession, readRoster, slugify } from "../../src/roster.mjs";
 import { answerRates, rank } from "../../src/nudge-plan.mjs";
 import { deriveState, disagrees, itemTurns } from "../../src/verified-state.mjs";
+import { tokenUsage } from "../../src/token-usage.mjs";
 import { QUORUM, addNote, applyVote, dueCloseNotices, publicVotes, readVotes, refreshQueue, reopen, requestVotes, reveal } from "../../src/votes.mjs";
 import { pageCards, readPageTree } from "../../src/page-tree.mjs";
 import { diffLines, hunks } from "./page-diff.mjs";
@@ -1127,6 +1128,14 @@ export async function startCommentBridge({
           const items = queues[row.slug] ?? [];
           if (!items.length) continue;
           try { out[row.slug] = itemTurns(readFileSync(join(homedir(), ".copilot", "session-state", row.session, "events.jsonl"), "utf8").split("\n"), items); } catch { /* no log for this session */ }
+        }
+        return reply(response, 200, { agents: out });
+      }
+      if (request.method === "GET" && request.url === "/tokens") {
+        // Tokens each agent on this machine has spent, in total and per queue item (an interaction's tokens are split over the items it first met). Remote agents are skipped.
+        const queues = readQueues(), out = {};
+        for (const row of (await meshStatus()).filter(r => r.session && (!r.machine || isLocalMachine(r.machine)))) {
+          try { out[row.slug] = tokenUsage(readFileSync(join(homedir(), ".copilot", "session-state", row.session, "events.jsonl"), "utf8").split("\n"), queues[row.slug] ?? []); } catch { /* no log for this session */ }
         }
         return reply(response, 200, { agents: out });
       }
