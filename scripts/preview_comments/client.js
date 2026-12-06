@@ -172,7 +172,7 @@
     </section>
     <section class="panel mesh-panel" hidden aria-label="Team status">
       <div class="history-head"><h2>Team</h2><span class="mesh-tabs help-tabs-look"><button type="button" data-tab="table">Table</button><button type="button" data-tab="graph">Graph</button><button type="button" data-tab="room">Room</button></span><small class="mesh-note"></small><button class="mesh-close icon" type="button" aria-label="Close">✕</button></div>
-      <table class="mesh-table"><thead><tr><th>Who</th><th>Verified (from the session log)</th><th>Claim (agent\u2019s own status)</th><th>Machine</th></tr></thead><tbody></tbody></table><svg class="mesh-graph" viewBox="0 0 600 320" hidden></svg><div class="mesh-room" hidden></div><div class="mesh-machines"></div><div class="mesh-machines"></div><div class="mesh-edges"></div>
+      <table class="mesh-table"><thead><tr><th>Who</th><th>Verified (from the session log)</th><th>Tokens (6 h)</th><th>Claim (agent\u2019s own status)</th><th>Machine</th></tr></thead><tbody></tbody></table><svg class="mesh-graph" viewBox="0 0 600 320" hidden></svg><div class="mesh-room" hidden></div><div class="mesh-machines"></div><div class="mesh-machines"></div><div class="mesh-edges"></div>
     </section>
     <section class="panel whats-panel" hidden aria-label="What's new">
       <div class="history-head"><h2>What's new</h2><small class="whats-hint"></small><button class="whats-close icon" type="button" aria-label="Close">✕</button></div>
@@ -1379,6 +1379,12 @@
     } catch (error) { holder.textContent = error.message; }
     roomTimer = setTimeout(loadRooms, 4000);
   }
+  const fmtTokens = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n);
+  const tokenCell = t => {
+    const peak = Math.max(...t.series);
+    const bars = t.series.map(v => peak ? "▁▂▃▄▅▆▇█"[Math.min(7, Math.floor(v / peak * 7.99))] : "▁").join("");
+    return [bars, `${fmtTokens(t.velocity)}/min · ${fmtTokens(t.total)} in all`];
+  };
   function openMesh(peek = false) {
     showMeshTab(meshTab);
     const panelEl = find(".mesh-panel"), body = find(".mesh-table tbody");
@@ -1399,6 +1405,13 @@
         if (v) row.lastChild.title = `Last event ${v.eventType} ${v.eventId} at ${v.at}\nLog position #${v.chain?.hash} (hash of the last ${v.chain?.n} event ids)` + (v.workingOn ?? []).map(w => `\n${w.id}: first named in event ${w.eventId} at ${w.at}`).join("");
         const d = row.lastChild.querySelector(".dot");
         if (d) { d.style.background = ["active", "offline"].includes(st) ? "none" : MESH_COLOURS[st]; if (["active", "offline"].includes(st)) d.style.boxShadow = `inset 0 0 0 2px ${MESH_COLOURS[st]}`; if (st === "offline") d.style.opacity = ".4"; }
+        cell("");
+        if (m.tokens) {
+          const last = row.lastChild, [bars, text] = tokenCell(m.tokens);
+          const spark = document.createElement("div"), line = document.createElement("small");
+          spark.textContent = bars; spark.style.cssText = "font-family:monospace;letter-spacing:-1px;line-height:1";
+          line.textContent = text; line.style.opacity = ".75";
+          last.append(spark, line); last.style.color = agentLook(m.name).color; last.style.whiteSpace = "nowrap"; last.title = `${fmtTokens(m.tokens.total)} work in all, ${fmtTokens(m.tokens.hourVelocity)}/min over the last hour. Each bar is ${m.tokens.bucketMin} min of work (input not cached + output).`; } else row.lastChild.textContent = "—";
         cell(l ? `${m.verified?.mismatch ? "≠ " : ""}${l.ticket ? l.ticket + " · " : ""}${l.state} · ${l.doing}${l.next ? " → " + l.next : ""} (${ago(l.at)})` : "—");
         if (m.verified?.mismatch) { row.lastChild.style.color = "#fab387"; row.lastChild.title = "The agent's claim disagrees with its session log"; }
         cell(m.machine || "—");

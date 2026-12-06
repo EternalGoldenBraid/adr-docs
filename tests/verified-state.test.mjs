@@ -79,3 +79,15 @@ test("tokens are split over the items an interaction met, and the rest is unattr
   assert.deepEqual(result.items.map(row => [row.work, row.sharedWith]), [[200, 2], [200, 2], [0, 0]]);
   assert.equal(result.unattributed, 15 + 550);
 });
+
+test("the token trend gives velocity over the last window and a series ending now", async () => {
+  const { tokenTrend } = await import("../src/token-usage.mjs");
+  const now = Date.parse("2026-11-20T12:00:00Z");
+  const at = minutes => now - minutes * 60_000;
+  const trend = tokenTrend([[at(300), 1000], [at(65), 600], [at(5), 500], [at(1), 500], [at(-5), 9999]], now);
+  assert.equal(trend.velocity, 100);
+  assert.equal(trend.hourVelocity, 17);
+  assert.equal(trend.series.length, 24);
+  assert.equal(trend.series.at(-1), 1000);
+  assert.equal(trend.series.reduce((a, b) => a + b, 0), 2600);
+});

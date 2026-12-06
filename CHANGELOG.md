@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.226.0 - 2026-12-06
+
+- Feature: the Team panel has a **Tokens (6 h)** column per local agent: a bar sparkline of the last six hours (15-minute bars of work, in the agent's colour), the velocity over the last 10 minutes (work per minute) and the total. Hover for the hourly velocity. A session log is scanned once and then read only from where it ended (`usagePoints`, `tokenTrend` in `src/token-usage.mjs`). Remote agents show "—".
+
 ## 0.225.0 - 2026-12-06
 
 - Feature: token counter per agent and per queue item. `GET /tokens` and `adr tokens SESSION_ID` read `session.usage_record` events from the agent's own log: `work` (input not cached + output), cache reads and writes, reasoning tokens, calls, cost. An interaction's work is split over the queue items it first met (shared n ways, marked `sharedWith`); the rest is `unattributed`. This is the observed side of the token estimate (thread 3a5a7c49); the estimate in the vote and the plot are not built yet.

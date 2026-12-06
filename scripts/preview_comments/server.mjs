@@ -35,7 +35,7 @@ import { readCell, writeCell, readWindow, writeWindow, hashOf } from "./table-ed
 import { addToRoster, bareSession, readRoster, slugify } from "../../src/roster.mjs";
 import { answerRates, rank } from "../../src/nudge-plan.mjs";
 import { deriveState, disagrees, itemTurns } from "../../src/verified-state.mjs";
-import { tokenUsage } from "../../src/token-usage.mjs";
+import { tokenTrend, tokenUsage, usagePoints } from "../../src/token-usage.mjs";
 import { QUORUM, addNote, applyVote, dueCloseNotices, publicVotes, readVotes, refreshQueue, reopen, requestVotes, reveal } from "../../src/votes.mjs";
 import { pageCards, readPageTree } from "../../src/page-tree.mjs";
 import { diffLines, hunks } from "./page-diff.mjs";
@@ -338,10 +338,14 @@ export async function startCommentBridge({
     let queued = {};
     try { queued = JSON.parse(readFileSync(join(documentRoot, "queues.json"), "utf8")); } catch { /* no queues.json */ }
     const verified = await verifiedStates(rows, queued).catch(() => new Map());
+    const trends = new Map();
+    for (const row of rows.filter(r => r.session && (!r.machine || isLocalMachine(r.machine)))) {
+      try { trends.set(row.session, tokenTrend(await usagePoints(join(homedir(), ".copilot", "session-state", row.session, "events.jsonl")))); } catch { /* no log for this session */ }
+    }
     return rows.map(row => {
       const seen = live.get(row.session) ?? remote.get(row.session);
       const proof = verified.get(row.session) ?? null;
-      return { ...row, verified: proof && { ...proof, mismatch: disagrees(statusLines.get(row.session)?.state, proof) }, status: !row.session ? "human" : seen ? seen.status : "unknown", lastSeen: seen?.last_heartbeat ?? null, kind: seen?.kind ?? (row.session ? "agent" : "human"), statusLine: statusLines.get(row.session) ?? null, waiting: waits.get(row.slug)?.what ?? null, activity: activity.get(seen?.cwd)?.state ?? null };
+      return { ...row, tokens: trends.get(row.session) ?? null, verified: proof && { ...proof, mismatch: disagrees(statusLines.get(row.session)?.state, proof) }, status: !row.session ? "human" : seen ? seen.status : "unknown", lastSeen: seen?.last_heartbeat ?? null, kind: seen?.kind ?? (row.session ? "agent" : "human"), statusLine: statusLines.get(row.session) ?? null, waiting: waits.get(row.slug)?.what ?? null, activity: activity.get(seen?.cwd)?.state ?? null };
     });
   }
   // Sessions on enrolled peer machines are sent through the mesh router with their machine name; a plain local send never reaches them.

@@ -44,3 +44,46 @@ export function tokenUsage(lines, items = []) {
   const attributed = [...met.keys()].reduce((sum, key) => sum + (perInteraction.get(key)?.work ?? 0), 0);
   return { total, since, until, interactions: perInteraction.size, items: rows, unattributed: total.work - attributed };
 }
+
+// Work per usage record as [timestamp ms, work], read incrementally: a log is hundreds of MB, so a file is scanned once and later calls read only what was appended.
+const meters = new Map();
+export async function usagePoints(file) {
+  const { open } = await import("node:fs/promises");
+  let meter = meters.get(file);
+  if (!meter) meters.set(file, meter = { offset: 0, points: [], tail: "" });
+  const handle = await open(file, "r");
+  try {
+    const { size } = await handle.stat();
+    if (size < meter.offset) Object.assign(meter, { offset: 0, points: [], tail: "" });
+    const buffer = Buffer.alloc(8 << 20);
+    while (meter.offset < size) {
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, meter.offset);
+      if (!bytesRead) break;
+      meter.offset += bytesRead;
+      const lines = (meter.tail + buffer.toString("utf8", 0, bytesRead)).split("\n");
+      meter.tail = lines.pop();
+      for (const line of lines) {
+        if (!line.includes('"session.usage_record"')) continue;
+        try {
+          const event = JSON.parse(line), u = event.data?.usage;
+          if (u) meter.points.push([Date.parse(event.timestamp), Math.max(0, (u.inputTokens ?? 0) - (u.cacheReadTokens ?? 0)) + (u.outputTokens ?? 0)]);
+        } catch { /* cut line */ }
+      }
+    }
+  } finally { await handle.close(); }
+  return meter.points;
+}
+
+// Total, velocity (work per minute over the last window) and a bucketed series ending now, for the Team panel.
+export function tokenTrend(points, now = Date.now(), { buckets = 24, bucketMs = 15 * 60_000, windowMs = 10 * 60_000 } = {}) {
+  const series = new Array(buckets).fill(0);
+  const start = now - buckets * bucketMs;
+  let total = 0, recent = 0;
+  for (const [at, work] of points) {
+    total += work;
+    if (at > now - windowMs && at <= now) recent += work;
+    if (at > start && at <= now) series[Math.min(buckets - 1, Math.floor((at - start) / bucketMs))] += work;
+  }
+  const hour = points.reduce((sum, [at, work]) => at > now - 3600_000 && at <= now ? sum + work : sum, 0);
+  return { total, velocity: Math.round(recent / (windowMs / 60_000)), hourVelocity: Math.round(hour / 60), series, bucketMin: bucketMs / 60_000 };
+}
