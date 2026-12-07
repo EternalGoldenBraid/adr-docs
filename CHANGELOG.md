@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.232.0 - 2026-12-07
+
+- Fix: idle nudges named work an agent could not act on: unstarted planned tests, held tests, tests waiting on another test, and thread items from a lagging `queues.json` (threads waiting on you come from the live thread list). Now only running or claimed tests, and live threads, are nudged. Most nudges were ignored, and each woke a full model turn.
+
 ## 0.231.0 - 2026-12-07
 
 - Feature: `adr check [SITE] [--staged] [--strict]` checks the experiment pages (`experiments/*.md` with a `card:`): date, status, question, owner on the team page, card gist, test ids, test state, doer and rank of open tests, check shape, status against the tests, stale running pages, a verdict block on done pages, open threads on a done page, and `vote: required` without a vote. Hard rules fail only on pages staged for commit (`--staged`) or everywhere (`--strict`); everything else is a warning. Rules about a site's own components (video, data and check slots, graph nodes, image rules) stay with the site.

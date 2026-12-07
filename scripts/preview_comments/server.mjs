@@ -425,7 +425,10 @@ export async function startCommentBridge({
   };
   const readQueues = () => { try { return JSON.parse(readFileSync(join(documentRoot, "queues.json"), "utf8")); } catch { return {}; } };
   const openWork = slug => {
-    const items = (readQueues()[slug] ?? []).filter(item => item.state !== "done").sort((a, b) => a.rank - b.rank);
+    // Only work that is stalled or claimed is nudged. Unstarted tests are a backlog for Nicklas to prioritise, held ones wait for a go-ahead or a vote,
+    // those with unmet "after" wait for another test, and thread items come from the live thread list below (the queue file can lag behind it).
+    const nudgeable = item => item.kind !== "thread" && !item.held && !(item.waits ?? []).length && (item.state === "running" || item.claim);
+    const items = (readQueues()[slug] ?? []).filter(item => item.state !== "done" && nudgeable(item)).sort((a, b) => a.rank - b.rank);
     const { threads, toResolve } = unansweredFor(slug);
     return { items, threads, toResolve };
   };
