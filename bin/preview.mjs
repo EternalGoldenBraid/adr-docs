@@ -94,6 +94,20 @@ if (process.argv[2] === "proxy") {
   console.log(`adr proxy: http://NAME.localhost:${port}/ reaches the server started with --name NAME, on whatever port it has now`);
   await new Promise(() => {});
 }
+if (process.argv[2] === "queues") {
+  const { buildQueues, queuesConfig, queuesText } = await import("../src/queues.mjs");
+  const { readFileSync, writeFileSync, existsSync } = await import("node:fs");
+  const args = process.argv.slice(3).filter(arg => !arg.startsWith("--"));
+  const site = args[0] ?? process.cwd();
+  const text = queuesText(buildQueues(site, { externalDocs: queuesConfig(site).externalDocs }));
+  const file = join(site, "queues.json");
+  if (process.argv.includes("--write")) { writeFileSync(file, text); console.log(`wrote ${file}`); }
+  else if (process.argv.includes("--check")) {
+    const same = existsSync(file) && readFileSync(file, "utf8") === text;
+    console.log(same ? "queues.json is current" : "queues.json is stale"); process.exit(same ? 0 : 1);
+  } else process.stdout.write(text);
+  process.exit(0);
+}
 if (process.argv[2] === "tokens") {
   const { tokenUsage } = await import("../src/token-usage.mjs");
   const { readFileSync } = await import("node:fs");

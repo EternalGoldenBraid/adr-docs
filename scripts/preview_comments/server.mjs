@@ -35,6 +35,7 @@ import { readCell, writeCell, readWindow, writeWindow, hashOf } from "./table-ed
 import { addToRoster, bareSession, readRoster, slugify } from "../../src/roster.mjs";
 import { answerRates, rank } from "../../src/nudge-plan.mjs";
 import { deriveState, disagrees, itemTurns } from "../../src/verified-state.mjs";
+import { buildQueues, queuesConfig, queuesText } from "../../src/queues.mjs";
 import { tokenTrend, tokenUsage, usagePoints } from "../../src/token-usage.mjs";
 import { QUORUM, addNote, applyVote, dueCloseNotices, publicVotes, readVotes, refreshQueue, reopen, requestVotes, reveal } from "../../src/votes.mjs";
 import { pageCards, readPageTree } from "../../src/page-tree.mjs";
@@ -622,15 +623,30 @@ export async function startCommentBridge({
   const writeThreads = () => {
     threadsTimer = undefined;
     if (!existsSync(join(documentRoot, "queues.json"))) return;
-    const rows = [...comments.values()].filter(c => !c.removed && !c.resolved && !c.note && !c.highlight && c.to?.length).map(c => {
+    const rows = openThreadRows();
+    const text = JSON.stringify(rows, null, 1) + "\n";
+    try { if (!existsSync(join(documentRoot, "threads.json")) || readFileSync(join(documentRoot, "threads.json"), "utf8") !== text) writeFileSync(join(documentRoot, "threads.json"), text); } catch { /* read-only root */ }
+    writeQueues(rows);
+  };
+  // With `queues: adr` in the site's index.md, ADR owns queues.json: built from the pages and the open threads, written only when it changed.
+  const writeQueues = (rows = openThreadRows()) => {
+    try {
+      const config = queuesConfig(documentRoot);
+      if (!config.adr) return;
+      const text = queuesText(buildQueues(documentRoot, { threads: rows, externalDocs: config.externalDocs }));
+      if (!existsSync(join(documentRoot, "queues.json")) || readFileSync(join(documentRoot, "queues.json"), "utf8") !== text) writeFileSync(join(documentRoot, "queues.json"), text);
+    } catch (error) { onError?.(error); }
+  };
+  const queuesTimer = setInterval(() => writeQueues(), 30_000);
+  queuesTimer.unref();
+  function openThreadRows() {
+    return [...comments.values()].filter(c => !c.removed && !c.resolved && !c.note && !c.highlight && c.to?.length).map(c => {
       const addressees = [...new Set(c.to.filter(name => !c.muted?.[name]).map(canon))];
       const lastUser = [...c.replies].reverse().find(r => r.author === "user");
       const answered = addressees.filter(name => c.resolvedBy?.[name] || c.replies.some(r => r.author === "copilot" && r.from && canon(r.from) === name && (!lastUser || r.at > lastUser.at)));
       return { id: c.id, page: new URL(c.url).pathname, addressees, answered_by: answered, unresolved_by: addressees.filter(name => !c.resolvedBy?.[name]), at: lastUser?.at ?? c.at };
     }).filter(row => row.unresolved_by.length).sort((a, b) => a.at < b.at ? -1 : 1);
-    const text = JSON.stringify(rows, null, 1) + "\n";
-    try { if (!existsSync(join(documentRoot, "threads.json")) || readFileSync(join(documentRoot, "threads.json"), "utf8") !== text) writeFileSync(join(documentRoot, "threads.json"), text); } catch { /* read-only root */ }
-  };
+  }
   const scheduleThreads = () => { threadsTimer ??= setTimeout(writeThreads, 1500); threadsTimer.unref?.(); };
   let api;
   let revision = 0;
