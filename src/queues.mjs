@@ -2,6 +2,7 @@
 // and the review and close items of experiment pages. The result is what `queues.json` holds: { agent: [item, ...] } by rank.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
+import { foldClaims, readEvents } from "./claims.mjs";
 import { readRoster } from "./roster.mjs";
 
 const SKIP = new Set([".adr", ".git", "node_modules", "public", ".vitepress", ".adr-data"]);
@@ -107,7 +108,7 @@ function voted(votes, id, typedWeight, typedVotes) {
 }
 
 // `threads` are the open addressed threads (what threads.json holds); `externalDocs` are further directories of pages whose card tests join the queues.
-export function buildQueues(root, { threads = readJson(join(root, "threads.json"), []), externalDocs = [] } = {}) {
+export function buildQueues(root, { threads = readJson(join(root, "threads.json"), []), externalDocs = [], events = readEvents(root), now = Date.now() } = {}) {
   const votes = readJson(join(root, "votes.json"), []);
   const pages = [];
   for (const file of [...markdown(root, root)].sort()) {
@@ -164,8 +165,9 @@ export function buildQueues(root, { threads = readJson(join(root, "threads.json"
     if (front.status === "review" && front.reviewer) add(front.reviewer, { rank: 0, test: "Review with the owner; actions send it back to running", id: `reviewer-${stem}`, page: stem, kind: "review", state: "open", ...blank });
   }
   for (const row of readRoster(root)) if (row.slug !== "nicklas") items[row.slug] ??= [];
+  const claimed = foldClaims(items, events, now);
   const order = (a, b) => a.rank - b.rank || (a.test < b.test ? -1 : a.test > b.test ? 1 : 0);
-  return Object.fromEntries(Object.entries(items).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([who, list]) => [who, list.sort(order)]));
+  return Object.fromEntries(Object.entries(claimed).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([who, list]) => [who, list.sort(order)]));
 }
 
 // queues.json as the generators wrote it: one item per line, JSON with ", " and ": " separators and non-ASCII escaped, so a diff stays readable and both writers produce the same bytes.

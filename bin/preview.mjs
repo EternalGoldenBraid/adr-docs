@@ -94,6 +94,16 @@ if (process.argv[2] === "proxy") {
   console.log(`adr proxy: http://NAME.localhost:${port}/ reaches the server started with --name NAME, on whatever port it has now`);
   await new Promise(() => {});
 }
+if (process.argv[2] === "claim") {
+  const { recordEvent, EVENT_TYPES } = await import("../src/claims.mjs");
+  const flag = name => { const at = process.argv.indexOf(`--${name}`); return at > 0 ? process.argv[at + 1] : undefined; };
+  const positional = process.argv.slice(3).filter((arg, at, all) => !arg.startsWith("--") && !all[at - 1]?.startsWith("--"));
+  const [type, page, item] = positional;
+  if (!EVENT_TYPES.includes(type) || !page || !item || !flag("by")) { console.error("usage: adr claim claim|plan|blocked|done|abandoned PAGE ITEM --by NAME [--est MIN] [--note TEXT] [--site DIR]"); process.exit(2); }
+  const result = recordEvent(flag("site") ?? process.cwd(), { page, item, by: flag("by"), type, est: flag("est") ? Number(flag("est")) : undefined, note: flag("note") });
+  console.log(result.ok ? `${type} ${page}/${item} by ${flag("by")}` : `refused: ${result.reason}`);
+  process.exit(result.ok ? 0 : 1);
+}
 if (process.argv[2] === "queues") {
   const { buildQueues, queuesConfig, queuesText } = await import("../src/queues.mjs");
   const { readFileSync, writeFileSync, existsSync } = await import("node:fs");

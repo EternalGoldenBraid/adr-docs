@@ -29,3 +29,25 @@ test("a queue holds the open tests by rank, waits on unfinished tests, thread it
   assert.deepEqual(Object.keys(queues), ["ada", "bob"]);
   assert.match(queuesText(queues), /^\{\n"ada":\[\n\{"rank": 1, "test": "First"/);
 });
+
+test("claims: no events leave the queue untouched; a claim moves the item to the claimer; done removes it; the second claimer is refused until the first expires", async () => {
+  const { recordEvent, escalations } = await import("../src/claims.mjs");
+  const root = site();
+  writeFileSync(join(root, "experiments", "e1.md"), page('status: running\nowner: ada\ncard:\n  tests:\n    - {id: t1, doer: ada, rank: 1, name: "First", state: planned}\n    - {id: t2, doer: ada, rank: 2, name: "Second", state: planned}'));
+  const before = queuesText(buildQueues(root, { threads: [] }));
+  const t0 = Date.parse("2026-12-07T08:00:00Z");
+  assert.ok(recordEvent(root, { page: "e1", item: "t1", by: "bob", type: "claim", est: 30, now: t0 }).ok);
+  assert.equal(recordEvent(root, { page: "e1", item: "t1", by: "ada", type: "claim", now: t0 + 60000 }).ok, false);
+  assert.equal(recordEvent(root, { page: "e1", item: "t1", by: "ada", type: "done", now: t0 + 60000 }).ok, false);
+  let queues = buildQueues(root, { threads: [], now: t0 + 60000 });
+  assert.deepEqual(queues.bob.map(i => [i.id, i.claim.by, i.claim.expired]), [["t1", "bob", false]]);
+  assert.deepEqual(queues.ada.map(i => i.id), ["t2"]);
+  queues = buildQueues(root, { threads: [], now: t0 + 31 * 60000 });
+  assert.deepEqual(escalations(queues, t0 + 31 * 60000).map(e => [e.item, e.by]), [["t1", "bob"]]);
+  assert.ok(recordEvent(root, { page: "e1", item: "t1", by: "ada", type: "claim", now: t0 + 31 * 60000 }).ok);
+  assert.ok(recordEvent(root, { page: "e1", item: "t1", by: "ada", type: "done", now: t0 + 32 * 60000 }).ok);
+  assert.deepEqual(buildQueues(root, { threads: [] }).ada.map(i => i.id), ["t2"]);
+  assert.equal(Object.values(buildQueues(root, { threads: [] })).flat().some(i => i.id === "t1"), false);
+  assert.notEqual(before, "");
+  assert.equal(queuesText(buildQueues(root, { threads: [], events: [] })), before);
+});

@@ -515,6 +515,8 @@ Ordering: every thread nudge is logged to `.adr-data/nudges.jsonl`. An agent's a
 
 **Queues.** With `queues: adr` in the root `index.md`, the server writes `queues.json` itself (`src/queues.mjs`): per roster name, the open tests (by rank; `waits` lists unfinished `after` tests; `held` marks an unvoted or todo ticket), unanswered thread items, pages back in review, and done pages awaiting close. `queue-external-docs: [dir]` adds cards stored outside the site. `adr queues --check` exits 1 when the file is stale.
 
+**Claims (trial).** `adr claim` appends `claim`, `plan` (with `--est` minutes and a note), `blocked`, `done` and `abandoned` events to `.events/<page>.jsonl`. `src/claims.mjs` folds them into the queue: the item moves to the claimer, `done` removes it, and a claim past its estimate is `expired`, which lets another agent claim it. Without events the queue is unchanged.
+
 `GET /tokens` (local agents only) gives each agent's tokens read from its `session.usage_record` events: totals, and per queue item. `work` is input not served from the prompt cache plus output; cache reads, cache writes, reasoning tokens, model calls and cost are kept apart. An interaction's work is split equally over the items it first met (`sharedWith` says how many); work from interactions that met no item is `unattributed`. The Team panel shows the same counts over time: each member row carries `tokens {total, velocity, hourVelocity, series, bucketMin}`. `tokenUsage(lines, items)` in `src/token-usage.mjs`; `adr tokens SESSION_ID` prints a session's totals.
 
 The verified state also carries `chain {n, hash}`, a digest of the last 8 event ids of the log, shown on hover in the Team panel; `verifyChain(lines, hash)` checks it against `events.jsonl`.

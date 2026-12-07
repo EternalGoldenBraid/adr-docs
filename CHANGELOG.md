@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.228.0 - 2026-12-07
+
+- Feature (trial): queue items can be claimed. `adr claim claim|plan|blocked|done|abandoned PAGE ITEM --by NAME [--est MIN] [--note TEXT]` appends an event to `.events/<page>.jsonl` under a directory lock: two claimers race, one wins, the other is refused. `buildQueues` folds the events in (`src/claims.mjs`): a claimed item moves to the claimer's queue with `claim {by, at, est, plan, blocked, expired}`, a done item leaves, and a claim silent past its own estimate (default 60 min) is `expired` and can be taken over. With no events the queue is unchanged byte for byte. Nudges and budgets are not yet tied to claims.
+
 ## 0.227.0 - 2026-12-07
 
 - Feature: the work queues are built by ADR. A site with `queues: adr` in its root `index.md` gets `queues.json` written by the preview server (on start and every 30 s, only when the text changes) from the experiment cards (`tests:` with doer, rank, `after`), `tests.json`, `votes.json`, open threads, pages back in review and done pages awaiting close. `queue-external-docs: [dir]` adds cards kept elsewhere. Output is byte-identical to the previous generator. `adr queues [SITE] [--check|--write]` prints, checks or writes it. Deriving test state from runs stays with the site.
