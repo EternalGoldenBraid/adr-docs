@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.229.0 - 2026-12-07
+
+- Change: an unvoted ticket no longer holds its tests back from an agent's nudges. `held` stays in `queues.json` as a warning only; votes are optional calibration, and a large item is where the team's beliefs are worth asking for (decided by Nicklas on thread f4231b1c).
+
 ## 0.228.0 - 2026-12-07
 
 - Feature (trial): queue items can be claimed. `adr claim claim|plan|blocked|done|abandoned PAGE ITEM --by NAME [--est MIN] [--note TEXT]` appends an event to `.events/<page>.jsonl` under a directory lock: two claimers race, one wins, the other is refused. `buildQueues` folds the events in (`src/claims.mjs`): a claimed item moves to the claimer's queue with `claim {by, at, est, plan, blocked, expired}`, a done item leaves, and a claim silent past its own estimate (default 60 min) is `expired` and can be taken over. With no events the queue is unchanged byte for byte. Nudges and budgets are not yet tied to claims.

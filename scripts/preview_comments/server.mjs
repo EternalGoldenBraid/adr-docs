@@ -425,7 +425,7 @@ export async function startCommentBridge({
   };
   const readQueues = () => { try { return JSON.parse(readFileSync(join(documentRoot, "queues.json"), "utf8")); } catch { return {}; } };
   const openWork = slug => {
-    const items = (readQueues()[slug] ?? []).filter(item => item.state !== "done" && !item.held).sort((a, b) => a.rank - b.rank);
+    const items = (readQueues()[slug] ?? []).filter(item => item.state !== "done").sort((a, b) => a.rank - b.rank);
     const { threads, toResolve } = unansweredFor(slug);
     return { items, threads, toResolve };
   };
