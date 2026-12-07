@@ -371,7 +371,7 @@ export async function startCommentBridge({
       const page = new URL(comment.url).pathname;
       const flat = text.replace(/\s+/g, " ");
       const preview = flat.length > NOTE_CHARS ? `${flat.slice(0, NOTE_CHARS)}… [truncated; read the thread for the rest]` : flat;
-      const note = `ADR comment for you on ${page} (thread ${comment.id.slice(0, 8)}): "${preview}". ` +
+      const note = `ADR comment on ${page} (thread ${comment.id.slice(0, 8)}): "${preview}". ` +
         `Read: read_doc_review_comments(as="${target.slug}", store="${name ?? sessionId}"); reply: update_doc_review_comment(store="${name ?? sessionId}", comment_id="${comment.id}").` +
         (autopilotNote(target.slug) ? ` ${autopilotNote(target.slug)}` : "");
       // A recipient that is not on the mesh right now would otherwise never hear of it: retry until it is, or it has read the thread.
@@ -514,11 +514,11 @@ export async function startCommentBridge({
       }
       seen.set(pick.key, pick.version);
       nudged.set(row.slug, seen);
-      const note = `ADR idle nudge: you have been idle ${Math.round((now - since) / 60000)} min with ${items.length} open queue item(s), ${threads.length} thread(s) waiting and ${toResolve.length} to resolve. ` +
+      const note = `ADR idle nudge: idle ${Math.round((now - since) / 60000)} min; ${items.length} queued, ${threads.length} thread(s) waiting, ${toResolve.length} to resolve. ` +
         (pick.resolve ? `Thread ${pick.resolve.id.slice(0, 8)} on ${pick.resolve.page} needs your resolve vote (or a reply if you disagree). ` : "") +
         (pick.thread ? `Thread ${pick.thread.id.slice(0, 8)} on ${pick.thread.page} is waiting on you. ` : "") +
-        (pick.item ? `Next in your queue: "${pick.item.test}" (rank ${pick.item.rank}${pick.item.weight ? `, weight ${pick.item.weight}` : ""}, ${pick.item.page}). ` : "") +
-        "Start it, or say what you wait on with declare_doc_review_waiting (what, minutes) and the nudges stop until then. Each unanswered nudge doubles the gap.";
+        (pick.item ? `Next: "${pick.item.test}" (rank ${pick.item.rank}${pick.item.weight ? `, weight ${pick.item.weight}` : ""}, ${pick.item.page}). ` : "") +
+        "Start it, or declare_doc_review_waiting(what, minutes) to pause nudges; each unanswered nudge doubles the gap.";
       nudgedAt.set(row.slug, now);
       nudgedCount.set(row.slug, count);
       streak.set(row.slug, (streak.get(row.slug) ?? 0) + 1);

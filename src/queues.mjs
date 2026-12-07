@@ -137,7 +137,8 @@ export function buildQueues(root, { threads = readJson(join(root, "threads.json"
   for (const { stem, test, d, state } of pending) {
     const [weight, voters] = voted(votes, test.id, test.weight ?? "", test.votes ?? []);
     const text = pageOf(stem), front = text ? frontFields(text) : {};
-    const held = front.status === "todo" ? "ticket is todo" : front.status === "planned" && String(front.voted).toLowerCase() !== "true" ? "ticket is unvoted" : "";
+    // An unvoted ticket holds nothing back; a team vote is requested only when the page asks for one (`vote: required`).
+    const held = front.status === "todo" ? "ticket is todo" : front.status === "planned" && front.vote === "required" && String(front.voted).toLowerCase() !== "true" ? "vote requested" : "";
     add(test.doer, {
       rank: test.rank ?? 99, test: test.name ?? "", id: test.id, page: stem, state, run: d.run || "",
       where: [d.host, d.pid ? `pid ${d.pid}` : "", d.log ? basename(d.log) : ""].filter(Boolean).join(" "),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.230.0 - 2026-12-07
+
+- Change: voting is opt-in. A ticket is `held` for a missing vote only when its front matter says `vote: required`; an unvoted ticket is otherwise normal work. A todo ticket is still `held`. This changes the `held` value of unvoted tickets in `queues.json` (was "ticket is unvoted").
+- Change: shorter idle nudges and comment notes (the wording only).
+
 ## 0.229.0 - 2026-12-07
 
 - Change: an unvoted ticket no longer holds its tests back from an agent's nudges. `held` stays in `queues.json` as a warning only; votes are optional calibration, and a large item is where the team's beliefs are worth asking for (decided by Nicklas on thread f4231b1c).

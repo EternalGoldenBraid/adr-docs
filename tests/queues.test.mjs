@@ -51,3 +51,12 @@ test("claims: no events leave the queue untouched; a claim moves the item to the
   assert.notEqual(before, "");
   assert.equal(queuesText(buildQueues(root, { threads: [], events: [] })), before);
 });
+
+test("an unvoted ticket is held only when it asks for a vote", () => {
+  const root = site();
+  const card = '\ncard:\n  tests:\n    - {id: t1, doer: ada, rank: 1, name: "First", state: planned}';
+  writeFileSync(join(root, "experiments", "e1.md"), page(`status: planned\nowner: ada${card}`));
+  writeFileSync(join(root, "experiments", "e2.md"), page(`status: planned\nvote: required\nowner: ada${card.replace("t1", "t2")}`));
+  const held = Object.fromEntries(buildQueues(root, { threads: [] }).ada.map(i => [i.id, i.held]));
+  assert.deepEqual(held, { t1: "", t2: "vote requested" });
+});
