@@ -60,3 +60,18 @@ test("an unvoted ticket is held only when it asks for a vote", () => {
   const held = Object.fromEntries(buildQueues(root, { threads: [] }).ada.map(i => [i.id, i.held]));
   assert.deepEqual(held, { t1: "", t2: "vote requested" });
 });
+
+test("adr check: hard rules fail only on staged pages, soft ones warn, a vote is asked for only when required", async () => {
+  const { checkSite } = await import("../src/check.mjs");
+  const root = site();
+  writeFileSync(join(root, "experiments", "ok.md"), page('date: 2026-12-01\nstatus: running\nquestion: "q"\nowner: ada\ncard:\n  gist: "g"\n  tests:\n    - {id: a, doer: ada, rank: 1, name: "A", state: planned, date: 2026-12-07}'));
+  writeFileSync(join(root, "experiments", "bad.md"), page('date: 2026-12-01\nstatus: done\nquestion: "q"\nowner: ghost\ncard:\n  gist: "g"\n  tests:\n    - {name: "no id", state: done}'));
+  writeFileSync(join(root, "experiments", "ask.md"), page('date: 2026-12-01\nstatus: running\nquestion: "q"\nowner: bob\nvote: required\ncard:\n  gist: "g"\n  tests:\n    - {id: z, doer: bob, rank: 1, name: "Z", state: planned, date: 2026-12-07}'));
+  const today = new Date("2026-12-07T10:00:00Z");
+  const loose = checkSite(root, { today });
+  assert.equal(loose.errors.length, 0);
+  assert.ok(loose.warnings.some(w => /bad\.md: missing verdict/.test(w)) && loose.warnings.some(w => /ghost/.test(w)));
+  assert.ok(loose.warnings.some(w => /ask\.md: asks for a vote/.test(w)) && !loose.warnings.some(w => /ok\.md/.test(w)));
+  const staged = checkSite(root, { today, staged: new Set(["experiments/bad.md"]) });
+  assert.ok(staged.errors.every(e => /bad\.md/.test(e)) && staged.errors.length >= 3);
+});

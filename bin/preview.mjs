@@ -104,6 +104,20 @@ if (process.argv[2] === "claim") {
   console.log(result.ok ? `${type} ${page}/${item} by ${flag("by")}` : `refused: ${result.reason}`);
   process.exit(result.ok ? 0 : 1);
 }
+if (process.argv[2] === "check") {
+  const { checkSite } = await import("../src/check.mjs");
+  const { execFileSync } = await import("node:child_process");
+  const site = process.argv.slice(3).find(arg => !arg.startsWith("--")) ?? process.cwd();
+  let staged = null;
+  if (process.argv.includes("--staged")) {
+    try { staged = new Set(execFileSync("git", ["diff", "--cached", "--name-only"], { cwd: site, encoding: "utf8" }).split("\n").filter(Boolean)); } catch { staged = new Set(); }
+  }
+  const { errors, warnings } = checkSite(site, { staged, strict: process.argv.includes("--strict") });
+  for (const line of warnings) console.error(`warning: ${line}`);
+  for (const line of errors) console.error(`error: ${line}`);
+  console.log(`${errors.length} error(s), ${warnings.length} warning(s)`);
+  process.exit(errors.length ? 1 : 0);
+}
 if (process.argv[2] === "queues") {
   const { buildQueues, queuesConfig, queuesText } = await import("../src/queues.mjs");
   const { readFileSync, writeFileSync, existsSync } = await import("node:fs");

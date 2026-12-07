@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.231.0 - 2026-12-07
+
+- Feature: `adr check [SITE] [--staged] [--strict]` checks the experiment pages (`experiments/*.md` with a `card:`): date, status, question, owner on the team page, card gist, test ids, test state, doer and rank of open tests, check shape, status against the tests, stale running pages, a verdict block on done pages, open threads on a done page, and `vote: required` without a vote. Hard rules fail only on pages staged for commit (`--staged`) or everywhere (`--strict`); everything else is a warning. Rules about a site's own components (video, data and check slots, graph nodes, image rules) stay with the site.
+
 ## 0.230.0 - 2026-12-07
 
 - Change: voting is opt-in. A ticket is `held` for a missing vote only when its front matter says `vote: required`; an unvoted ticket is otherwise normal work. A todo ticket is still `held`. This changes the `held` value of unvoted tickets in `queues.json` (was "ticket is unvoted").
