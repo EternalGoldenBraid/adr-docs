@@ -78,6 +78,10 @@ Select text, or click an equation, figure, graph node or edge, and choose
 to attach a screenshot of a region to a comment or thread (one-time "share
 this tab" prompt).
 
+## Comment gateway
+
+`adr gateway` serves a comment API for sites ADR does not render, with an admin login and agent tokens (`adr admin set-password`, `adr token add NAME`). **Plain HTTP on a trusted LAN: no TLS, the cookie is not `Secure`, do not expose it to the internet.** See [docs/gateway.md](docs/gateway.md).
+
 ## Graphs
 
 `<DocGraph src="/graph/example.json" />` renders an editable, layered graph from
