@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.234.0 - 2026-12-08
+
+- Fix: notes, nudges and vote requests never reached an agent on another machine when the team table had no Machine column for it: ADR sent them as local messages, so they were lost and the agent showed as unreachable. A row with a session but no machine is now matched against the enrolled peers' agent lists and addressed on the machine that has it. Found live: the gpu agent on a site whose table named it only in prose.
+
 ## 0.233.0 - 2026-12-08
 
 - Fix: a preview could register on the mesh and heartbeat yet never answer calls from another machine ("no answer within 30 s"): its mesh bridge failed to start, and the failure was swallowed. The start is now retried with backoff and reported, one mesh node is shared by concurrent first calls, and an error while reading the inbox no longer stops serving. Seen live on 8 Dec: one of three previews held six unread requests while the other two answered in about 2 s.

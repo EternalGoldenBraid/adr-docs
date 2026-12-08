@@ -164,13 +164,15 @@ export async function startCommentBridge({
   };
   // The team page (src/roster.mjs) is the source of the team when it lists agent sessions; settings are the fallback.
   let rosterAt = 0, rosterRows = [];
-  const roster = () => {
+  const rosterBase = () => {
     if (Date.now() - rosterAt > 2000) {
       try { rosterRows = readRoster(documentRoot); } catch { rosterRows = []; }
       rosterAt = Date.now();
     }
     return rosterRows;
   };
+  // A row without a Machine column whose session lives on an enrolled peer is addressed there: a plain local send never reaches it.
+  const roster = () => rosterBase().map(row => row.session && !row.machine && remote.get(row.session)?.machine ? { ...row, machine: remote.get(row.session).machine } : row);
   const agents = () => roster().filter(row => row.session);
   const ownerName = () => agents().find(row => row.session === sessionId)?.slug ?? settings.owner;
   const teamNames = () => agents().length ? agents().map(row => row.slug) : settings.team;
@@ -212,10 +214,11 @@ export async function startCommentBridge({
       const { loadMachines, requestPeer } = await import(pathToFileURL(join(meshCodeDirectory, "network.mjs")).href);
       const config = loadMachines(join(meshDataDirectory(), "machines.json"));
       const wanted = new Set(roster().filter(row => row.session && row.machine && config?.peers && Object.hasOwn(config.peers, row.machine)).map(row => row.machine));
+      if (roster().some(row => row.session && !row.machine)) for (const peer of Object.keys(config?.peers ?? {})) wanted.add(peer);
       await Promise.all([...wanted].map(async machine => {
         try {
           const result = await requestPeer(config, machine, "list", { status: "all" });
-          for (const agent of result.agents) remote.set(agent.session_id, agent);
+          for (const agent of result.agents) remote.set(agent.session_id, { ...agent, machine: agent.machine ?? machine });
           remoteErrors.delete(machine);
         } catch (error) { remoteErrors.set(machine, error.message); }
       }));
