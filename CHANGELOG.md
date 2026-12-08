@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.233.0 - 2026-12-08
+
+- Fix: a preview could register on the mesh and heartbeat yet never answer calls from another machine ("no answer within 30 s"): its mesh bridge failed to start, and the failure was swallowed. The start is now retried with backoff and reported, one mesh node is shared by concurrent first calls, and an error while reading the inbox no longer stops serving. Seen live on 8 Dec: one of three previews held six unread requests while the other two answered in about 2 s.
+
 ## 0.232.0 - 2026-12-07
 
 - Fix: idle nudges named work an agent could not act on: unstarted planned tests, held tests, tests waiting on another test, and thread items from a lagging `queues.json` (threads waiting on you come from the live thread list). Now only running or claimed tests, and live threads, are nudged. Most nudges were ignored, and each woke a full model turn.

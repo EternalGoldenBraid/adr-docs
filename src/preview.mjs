@@ -46,12 +46,16 @@ export async function startDocumentPreview({
   let node, router;
   // Notes to addressed agents go out at high priority: they carry the human's words, and a quiet hint (70 characters, "may postpone") was being ignored.
   // They go out as a non-agent mesh node, joined on first use; absent mesh means no notes.
+  // One node per server: concurrent first calls share the join, and a failed join (a locked mesh database) is retried on the next call.
+  let joining;
   const meshNode = async () => {
-    if (!node) {
+    if (node) return node;
+    joining ??= (async () => {
       const module = await import(pathToFileURL(join(homedir(), ".copilot", "extensions", "agent-mesh", "node.mjs")).href);
       node = module.joinMesh({ name: "agent-doc-review-site", kind: "site", cwd: documentRoot, databasePath: process.env.ADR_MESH_DB });
-    }
-    return node;
+      return node;
+    })().finally(() => { joining = undefined; });
+    return joining;
   };
   const meshRouter = async () => {
     if (!router) {
@@ -84,11 +88,13 @@ export async function startDocumentPreview({
       }
     };
     serveTimer = setInterval(() => {
-      for (const message of self.inbox().messages ?? []) {
-        if (!message.content.startsWith("ADR-REQ ")) continue;
-        self.read(message.message_id);
-        handle(message).catch(onError);
-      }
+      try {
+        for (const message of self.inbox().messages ?? []) {
+          if (!message.content.startsWith("ADR-REQ ")) continue;
+          self.read(message.message_id);
+          handle(message).catch(onError);
+        }
+      } catch (error) { onError(error); }
     }, 2000);
     serveTimer.unref();
   };
@@ -143,7 +149,15 @@ export async function startDocumentPreview({
     listenPort = address.port;
     const origin = `http://127.0.0.1:${address.port}`;
     bridge = await startCommentBridge({ sessionId, documentRoot, storageRoot, dataDirectory: inSite ? join(documentRoot, ".adr-data") : undefined, previewOrigin: origin, notify, onError, mesh, ownerViaMesh, name, onRestart });
-    if (name && process.env.ADR_MESH_SERVE !== "off") serveBridgeRequests().catch(() => { /* no mesh on this machine */ });
+    // A relay that is registered but not serving looks alive and swallows requests, so a failed start is reported and retried, never dropped.
+    if (name && process.env.ADR_MESH_SERVE !== "off") {
+      const startServing = (delay = 5000) => serveBridgeRequests().catch(error => {
+        if (error?.code === "ERR_MODULE_NOT_FOUND" || error?.code === "ENOENT") return; // no mesh on this machine
+        onError(new Error(`Mesh bridge not serving, retrying: ${error.message}`));
+        setTimeout(() => startServing(Math.min(delay * 2, 60_000)), delay).unref();
+      });
+      startServing();
+    }
     const stem = basename(document, ".md");
     const url = origin + (stem === "index" ? "/" : "/" + encodeURIComponent(stem));
     return { url, origin, document, documentRoot, workspace, bridge, close };
