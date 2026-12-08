@@ -104,6 +104,26 @@ if (process.argv[2] === "claim") {
   console.log(result.ok ? `${type} ${page}/${item} by ${flag("by")}` : `refused: ${result.reason}`);
   process.exit(result.ok ? 0 : 1);
 }
+if (process.argv[2] === "gateway" || process.argv[2] === "token" || process.argv[2] === "admin") {
+  const gateway = await import("../src/gateway.mjs");
+  const arg = name => { const at = process.argv.indexOf(`--${name}`); return at > 0 ? process.argv[at + 1] : undefined; };
+  const dir = arg("data") ?? join(process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state"), "agent-doc-review", "gateway");
+  const [command, sub, name] = [process.argv[2], process.argv[3], process.argv[4]];
+  try {
+    if (command === "token" && sub === "add") console.log(`${gateway.addToken(dir, name)}\n(shown once; store it in your password manager)`);
+    else if (command === "token" && sub === "list") console.log(gateway.listTokens(dir).map(token => `${token.name}  ${token.createdAt}`).join("\n") || "no tokens");
+    else if (command === "token" && sub === "revoke") console.log(gateway.revokeToken(dir, name) ? `revoked ${name}` : `no token ${name}`);
+    else if (command === "admin" && sub === "set-password") console.log(`${gateway.setAdminPassword(dir)}\n(shown once; store it in your password manager)`);
+    else if (command === "gateway") {
+      const [host, port] = (arg("listen") ?? "0.0.0.0:9300").split(/:(?=\d+$)/);
+      const origins = process.argv.flatMap((value, at) => value === "--origin" ? [process.argv[at + 1]] : []);
+      const running = await gateway.startGateway({ dir, host, port: Number(port), origins });
+      console.log(`ADR gateway on http://${host}:${running.port} (plain HTTP, trusted LAN only), data ${dir}`);
+      await new Promise(() => {});
+    } else { console.error("usage: adr gateway [--listen HOST:PORT] [--origin URL]... [--data DIR]  |  adr token add|list|revoke NAME  |  adr admin set-password"); process.exit(2); }
+  } catch (error) { console.error(error.message); process.exit(1); }
+  if (command !== "gateway") process.exit(0);
+}
 if (process.argv[2] === "check") {
   const { checkSite } = await import("../src/check.mjs");
   const { execFileSync } = await import("node:child_process");

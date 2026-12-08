@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.235.0 - 2026-12-08
+
+- Feature: comment gateway for sites ADR does not render. `adr gateway [--listen HOST:PORT] [--origin URL] [--data DIR]` serves a LAN HTTP API (threads, replies, resolve, PNG attachments) with an admin login page and named agent tokens; `adr admin set-password` and `adr token add|list|revoke` make the credentials, shown once, kept as hashes. Plain HTTP for a trusted LAN, with the warning on the login page and in `docs/gateway.md`. The embeddable overlay is not part of this release.
+
 ## 0.234.0 - 2026-12-08
 
 - Fix: notes, nudges and vote requests never reached an agent on another machine when the team table had no Machine column for it: ADR sent them as local messages, so they were lost and the agent showed as unreachable. A row with a session but no machine is now matched against the enrolled peers' agent lists and addressed on the machine that has it. Found live: the gpu agent on a site whose table named it only in prose.

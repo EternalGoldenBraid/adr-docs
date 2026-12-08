@@ -25,6 +25,7 @@ adr unkeep <name|store>              # stop keeping it
 adr daemon install                   # once: systemd --user unit that starts kept servers at login and after crashes
 adr proxy                            # http://NAME.localhost:8090/ reaches the server started with --name NAME, whatever port it has (the daemon runs it too; ADR_PROXY_PORT or --port changes 8090)
 adr check [SITE] [--staged] [--strict]  # check experiment pages (front matter, card tests, verdict); hard rules fail on staged pages
+adr gateway [--listen HOST:PORT] [--origin URL]  # LAN comment API for other sites (plain HTTP, trusted LAN only; docs/gateway.md)
 adr claim claim|plan|blocked|done|abandoned PAGE ITEM --by NAME  # trial: claim a queue item (events in .events/)
 adr queues [SITE] [--check|--write]  # build queues.json from the cards, threads and votes (site opts in with `queues: adr`)
 adr tokens SESSION_ID                # tokens a session has spent: work (input not cached + output), cache reads, reasoning
