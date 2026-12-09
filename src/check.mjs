@@ -83,7 +83,7 @@ export function checkPage(text, { rel, stem, roster = null, openThreads = 0, tod
 export function checkSite(root, { staged = null, strict = false, today = new Date() } = {}) {
   const dir = join(root, "experiments"), errors = [], warnings = [];
   if (!existsSync(dir)) return { errors, warnings };
-  const names = new Set(readRoster(root).map(row => row.slug));
+  const names = new Set(readRoster(root).flatMap(row => [row.slug, ...row.aliases]));
   let threads = [];
   try { threads = JSON.parse(readFileSync(join(root, "threads.json"), "utf8")); } catch { /* no thread file */ }
   let doneAt = {};

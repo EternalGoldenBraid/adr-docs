@@ -199,7 +199,7 @@ export async function startCommentBridge({
     });
   };
   const effective = () => (detectPages(), { ...settings, published: settings.published ?? pagesUrl, autopilot: autopilot() ?? undefined, autopilotAgents: liveAgents(), owner: ownerName(), team: teamNames(), roster: roster(), fromRoster: agents().length > 0 });
-  const canon = name => agents().find(row => row.legacy === name && row.slug !== name)?.slug ?? name;
+  const canon = name => agents().find(row => (row.legacy === name || row.aliases?.includes(name)) && row.slug !== name)?.slug ?? name;
   const addressed = (comment, name) => comment.to?.length ? comment.to.map(canon).includes(name) : name === ownerName();
   const readBy = (comment, name) => name === ownerName() ? comment.seen : Boolean(comment.readBy?.[name]);
 

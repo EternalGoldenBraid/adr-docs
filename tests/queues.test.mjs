@@ -83,3 +83,11 @@ test("claims: a name must be on the team page when the site has one", async () =
   assert.match(recordEvent(root, { page: "p", item: "i", by: "adaa", type: "claim" }).reason, /not on the team page/);
   assert.ok(recordEvent(root, { page: "p", item: "i", by: "ada", type: "claim" }).ok);
 });
+
+test("claims: a past name from the Formerly column resolves to the current seat", async () => {
+  const { recordEvent, readEvents } = await import("../src/claims.mjs");
+  const root = mkdtempSync(join(tmpdir(), "adr-claim-aka-"));
+  writeFileSync(join(root, "team.md"), "| Who | Session | Formerly |\n| --- | --- | --- |\n| site-manager | `11111111-1111-1111-1111-111111111111` | old-manager, Boss |\n");
+  assert.ok(recordEvent(root, { page: "p", item: "i", by: "old-manager", type: "claim" }).ok);
+  assert.equal(readEvents(root)[0].by, "site-manager");
+});

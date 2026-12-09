@@ -27,6 +27,7 @@ export function readRoster(documentRoot) {
   const header = cells(lines[start]).map(cell => cell.toLowerCase());
   const column = name => header.findIndex(cell => cell === name || cell.startsWith(name));
   const [who, role, machine, session, harness, work, topic, reports] = ["who", "role", "machine", "session", "harness", "working", "topic", "reports"].map(column);
+  const formerly = header.findIndex(cell => /^(formerly|aka|also known)/.test(cell));
   const rows = [];
   for (const line of lines.slice(start + 2)) {
     if (!line.trim().startsWith("|")) break;
@@ -34,13 +35,16 @@ export function readRoster(documentRoot) {
     const name = row[who]?.replace(/[*_`]/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
     if (!name) continue;
     rows.push({
-      name, slug: slugify(name), ...(legacySlug(name) !== slugify(name) ? { legacy: legacySlug(name) } : {}), role: row[role] ?? "", machine: row[machine]?.replace(/[`—-]+$/, "") ?? "",
+      name, slug: slugify(name), aliases: (row[formerly] ?? "").split(/[,;]/).map(slugify).filter(Boolean), ...(legacySlug(name) !== slugify(name) ? { legacy: legacySlug(name) } : {}), role: row[role] ?? "", machine: row[machine]?.replace(/[`—-]+$/, "") ?? "",
       harness: row[harness]?.replace(/[`—-]+$/, "") ?? "", work: row[work]?.replace(/^[—-]+$/, "") ?? "", topic: row[topic]?.replace(/^[—-]+$/, "") ?? "",
       reportsTo: row[reports]?.replace(/^[—-]+$/, "") ?? "", session: row[session]?.match(UUID)?.[0] ?? "",
     });
   }
   return rows;
 }
+
+// A name as the team page knows it today: a current slug, or a past name listed in the Formerly column. Null when unknown.
+export const resolveName = (rows, name) => rows.find(row => row.slug === name || row.aliases?.includes(name))?.slug ?? null;
 
 // The team page file for a site (see readRoster).
 const teamFile = documentRoot => {

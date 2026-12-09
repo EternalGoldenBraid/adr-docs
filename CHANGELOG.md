@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.238.0 - 2026-12-09
+
+- Team page: an optional `Formerly` column lists a seat's past names. `adr claim` stores the current seat name, `adr check` accepts past names in `owner:` and `participants:`, and the preview maps past recipient names to the current seat.
+
 ## 0.237.0 - 2026-12-09
 
 - Names are checked against the team page where one exists: `adr claim` refuses a `--by` that is not a team name, and `adr check` also rejects front-matter `participants` that are not team names (owner was already checked).

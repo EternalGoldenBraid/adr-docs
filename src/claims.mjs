@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync } from "node:fs";
 import { basename, join } from "node:path";
-import { readRoster } from "./roster.mjs";
+import { readRoster, resolveName } from "./roster.mjs";
 
 // Events are append-only lines in <site>/.events/<page stem>.jsonl:
 // {at, item, by, type: claim|plan|blocked|done|abandoned, est?, note?}
@@ -81,8 +81,12 @@ function withLock(root, page, fn) {
 export function recordEvent(root, { page, item, by, type, est, note, now = Date.now() }) {
   if (!EVENT_TYPES.includes(type)) throw new Error(`unknown event type ${type}`);
   // The team page is the list of names; with one, a claim by anyone else is a typo.
-  const team = readRoster(root).map(row => row.slug);
-  if (team.length && !team.includes(by)) return { ok: false, reason: `'${by}' is not on the team page (${team.join(", ")})` };
+  const rows = readRoster(root);
+  if (rows.length) {
+    const seat = resolveName(rows, by);
+    if (!seat) return { ok: false, reason: `'${by}' is not on the team page (${rows.map(row => row.slug).join(", ")})` };
+    by = seat;
+  }
   return withLock(root, page, () => {
     const mine = readEvents(root).filter(e => e.page === page && e.item === item);
     const state = claimState(mine);
