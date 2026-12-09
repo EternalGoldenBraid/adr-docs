@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.238.1 - 2026-12-09
+
+- Fix: roster rows without a Formerly column keep their old shape (no empty `aliases`).
+
 ## 0.238.0 - 2026-12-09
 
 - Team page: an optional `Formerly` column lists a seat's past names. `adr claim` stores the current seat name, `adr check` accepts past names in `owner:` and `participants:`, and the preview maps past recipient names to the current seat.

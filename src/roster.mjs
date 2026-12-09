@@ -35,7 +35,7 @@ export function readRoster(documentRoot) {
     const name = row[who]?.replace(/[*_`]/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
     if (!name) continue;
     rows.push({
-      name, slug: slugify(name), aliases: (row[formerly] ?? "").split(/[,;]/).map(slugify).filter(Boolean), ...(legacySlug(name) !== slugify(name) ? { legacy: legacySlug(name) } : {}), role: row[role] ?? "", machine: row[machine]?.replace(/[`—-]+$/, "") ?? "",
+      name, slug: slugify(name), ...((row[formerly] ?? "").trim() ? { aliases: row[formerly].split(/[,;]/).map(slugify).filter(Boolean) } : {}), ...(legacySlug(name) !== slugify(name) ? { legacy: legacySlug(name) } : {}), role: row[role] ?? "", machine: row[machine]?.replace(/[`—-]+$/, "") ?? "",
       harness: row[harness]?.replace(/[`—-]+$/, "") ?? "", work: row[work]?.replace(/^[—-]+$/, "") ?? "", topic: row[topic]?.replace(/^[—-]+$/, "") ?? "",
       reportsTo: row[reports]?.replace(/^[—-]+$/, "") ?? "", session: row[session]?.match(UUID)?.[0] ?? "",
     });
