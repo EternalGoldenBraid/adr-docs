@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.236.0 - 2026-12-09
+
+- Fix: on a site served without a hosting agent session (roster from `team.md`), new threads defaulted to the placeholder recipient "owner", which no one answers as. The page's `owner:`, then `author:`, then its single known participant is now the default; with none, no chip is preselected and the placeholder is not offered.
+
 ## 0.235.0 - 2026-12-08
 
 - Feature: comment gateway for sites ADR does not render. `adr gateway [--listen HOST:PORT] [--origin URL] [--data DIR]` serves a LAN HTTP API (threads, replies, resolve, PNG attachments) with an admin login page and named agent tokens; `adr admin set-password` and `adr token add|list|revoke` make the credentials, shown once, kept as hashes. Plain HTTP for a trusted LAN, with the warning on the login page and in `docs/gateway.md`. The embeddable overlay is not part of this release.

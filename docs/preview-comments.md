@@ -482,7 +482,7 @@ Test results: add `result: results/run-3.json` to a test (`{name: "…", state: 
 
 Mandatory card fields: gist (`card-line`), owner and state. Missing ones show as a red chip; `adr-check <site-root>` prints them and exits 1 (use it in a build or pre-commit hook to block).
 
-Page owner: `owner: pc-lead` in a page's front matter fills the card's owner and makes that agent the default recipient of new threads on the page (a name that is not a known recipient is ignored). `participants:` lists extra recipients you can toggle on.
+Page owner: `owner: pc-lead` in a page's front matter fills the card's owner and makes that agent the default recipient of new threads on the page (a name that is not a known recipient is ignored). Without `owner:`, `author:` is used, then the one known agent who has already commented on or touched the page. When the preview has no hosting agent session, the placeholder owner "owner" is no longer offered as a recipient or preselected, so a page with no hint starts with no recipient chip on (0.236.0). `participants:` lists extra recipients you can toggle on.
 
 Team queues: put `queues.json` at the site root (`{"demo-agent": [{"rank": 2, "test": "…", "page": "…", "state": "planned", "run": ""}]}`). The team graph and table show each agent's running item, else the lowest rank; with an empty queue they fall back to the status ping. Items may carry `id` and `after` (ids of tests that must finish first, `id` or `page#id`); the team page then draws a task graph with one lane per agent and arrows for `after`. An agent listed with `[]` shows a "queue empty" chip.
 

@@ -1485,15 +1485,22 @@
     button.title = settings.published ? `Open the published site: ${settings.published} (:published URL|off)` : "No published site set yet: :published URL";
   };
   const loadSettings = () => api("settings").then(value => { settings = value; showAutopilot(); showPublished(); }).catch(() => {});
-  const recipients = () => [...new Set([settings.owner, ...settings.team])];
+  // Without a hosting agent session the store's owner is the placeholder "owner", which nobody answers as: leave it out when the team has real seats.
+  const placeholderOwner = () => settings.owner === "owner" && settings.team.length > 0;
+  const recipients = () => [...new Set([...(placeholderOwner() ? [] : [settings.owner]), ...settings.team])];
   // A message's `from` is a display name ("ADR agent"); recipients are slugs ("adr-agent"). Unknown names are dropped.
   const recipientFor = name => {
     const slug = String(name).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\w.-]+/g, "-");
     return recipients().find(r => r.toLowerCase() === slug);
   };
-  // A page's front-matter `owner:` is the default recipient of new threads on it, when that name is a known recipient.
-  const pageOwner = () => { const o = pageLinks[pagePath(location.href)]?.owner; return o && recipientFor(o); };
-  const defaultTo = () => pageOwner() ? [pageOwner()] : settings.default === "last" && settings.last.length ? settings.last : [settings.owner];
+  // Default recipient of a new thread on a page: its front-matter `owner:`, else its `author:`, else the one known agent who has already commented or touched it.
+  const pageOwner = () => {
+    const page = pageLinks[pagePath(location.href)];
+    if (!page) return undefined;
+    const known = [...new Set((page.participants ?? []).map(recipientFor).filter(Boolean))];
+    return (page.owner && recipientFor(page.owner)) || (page.author && recipientFor(page.author)) || (known.length === 1 ? known[0] : undefined);
+  };
+  const defaultTo = () => pageOwner() ? [pageOwner()] : settings.default === "last" && settings.last.length ? settings.last : placeholderOwner() ? [] : [settings.owner];
   // Mesh status next to each recipient, so a busy agent is visible before you send.
   const STATUS_ICONS = { working: "🔨", waiting: "⏳", asking: "❓", idle: "💤", active: "👀", offline: "🌙" };
   const STATUS_HINT = { working: "busy: mid-task", waiting: "waiting on something", asking: "waiting for an answer", idle: "free", active: "online, state unknown", offline: "offline" };
@@ -1542,7 +1549,7 @@
       chip.classList.toggle("on", selected.has(name));
       chip.addEventListener("click", () => {
         if (selected.has(name)) selected.delete(name); else selected.add(name);
-        if (!selected.size && !allowEmpty) selected.add(settings.owner);
+        if (!selected.size && !allowEmpty && !placeholderOwner()) selected.add(settings.owner);
         onChange?.();
         chipRow(holder, selected, onChange, allowEmpty);
         [...holder.querySelectorAll("button")].find(button => button.dataset.name === name)?.focus();
