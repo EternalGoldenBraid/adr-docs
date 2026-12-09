@@ -54,6 +54,7 @@ export function checkPage(text, { rel, stem, roster = null, openThreads = 0, tod
   else if (front.owner && typeof front.owner !== "string") hard.push(`${rel}: owner must be a single name`);
   else if (front.owner && roster?.size && !roster.has(front.owner)) hard.push(`${rel}: owner '${front.owner}' is not on the team page`);
   if ("participants" in front && !Array.isArray(front.participants)) hard.push(`${rel}: participants must be a list: [name, name]`);
+  else if (roster?.size) for (const name of front.participants ?? []) if (!roster.has(name)) hard.push(`${rel}: participant '${name}' is not on the team page`);
   const hasCard = /^card:/m.test(frontOf(text));
   if (!hasCard && !idea) hard.push(`${rel}: no card: block (add tests with ids)`);
   if (!idea && !/^ {2}gist:\s*\S/m.test(frontOf(text))) hard.push(`${rel}: card has no gist (one line: what this page is for)`);

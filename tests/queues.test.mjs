@@ -75,3 +75,11 @@ test("adr check: hard rules fail only on staged pages, soft ones warn, a vote is
   const staged = checkSite(root, { today, staged: new Set(["experiments/bad.md"]) });
   assert.ok(staged.errors.every(e => /bad\.md/.test(e)) && staged.errors.length >= 3);
 });
+
+test("claims: a name must be on the team page when the site has one", async () => {
+  const { recordEvent } = await import("../src/claims.mjs");
+  const root = mkdtempSync(join(tmpdir(), "adr-claim-team-"));
+  writeFileSync(join(root, "team.md"), "| Who | Session |\n| --- | --- |\n| ada | `11111111-1111-1111-1111-111111111111` |\n");
+  assert.match(recordEvent(root, { page: "p", item: "i", by: "adaa", type: "claim" }).reason, /not on the team page/);
+  assert.ok(recordEvent(root, { page: "p", item: "i", by: "ada", type: "claim" }).ok);
+});

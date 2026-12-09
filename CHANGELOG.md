@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.237.0 - 2026-12-09
+
+- Names are checked against the team page where one exists: `adr claim` refuses a `--by` that is not a team name, and `adr check` also rejects front-matter `participants` that are not team names (owner was already checked).
+
 ## 0.236.0 - 2026-12-09
 
 - Fix: on a site served without a hosting agent session (roster from `team.md`), new threads defaulted to the placeholder recipient "owner", which no one answers as. The page's `owner:`, then `author:`, then its single known participant is now the default; with none, no chip is preselected and the placeholder is not offered.
